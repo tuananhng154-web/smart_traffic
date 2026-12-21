@@ -1,4 +1,4 @@
-# HƯỚNG DẪN ĐẤU NỐI PHẦN CỨNG FULL v3 — 2x RFID + 3x IR + 1x HC-SR04 + 3x 74HC595N
+# HƯỚNG DẪN ĐẤU NỐI PHẦN CỨNG — 2x RFID + 3x IR + 1x HC-SR04 + 3x 74HC595N
 
 * **Vi điều khiển:** ESP32-C3-DevKitM-1 Dual USB *(cắm cáp vào cổng **`COM`**!)*
 * **Sa bàn thực tế:** `50 × 50 cm` *(ngã tư `15 × 15 cm`, đường dẫn đo `L = 35 cm`)*

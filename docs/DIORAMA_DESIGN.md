@@ -1,5 +1,5 @@
 # BẢN VẼ THIẾT KẾ SA BÀN 1/4 NGÃ TƯ (CHỮ L) — 50 × 50 cm
-**Dự án:** Hệ thống Giao thông Thông minh IoT — Nhóm 02 *(Full IoT v3)*  
+**Dự án:** Hệ thống Giao thông Thông minh IoT — Nhóm 02  
 **Bố cục:** **1/4 Ngã tư (dạng chữ L)** gồm **2 nhánh đường dài `35 cm`** + **1 ô Ngã tư `15 × 15 cm`** + **1 góc vỉa hè trung tâm `35 × 35 cm`**  
 **Phần cứng tích hợp:** ESP32-C3 Dual USB • 2x `RFID RC522` • 3x `IR` • 1x `HC-SR04` (`3.3V`) • 2 Module đèn • 2 LED 7 thanh `5161AS` • `3x 74HC595` • `Buzzer` *(toàn mạch chạy đồng bộ `3V3`!)*
 
@@ -7,7 +7,7 @@
 
 ## 1. Tại sao bố cục 1/4 ngã tư (`50 × 50 cm`) là thiết kế tối ưu nhất?
 
-* **Độ dài đường chờ tối đa (`35 cm` mỗi nhánh):** Xếp thoải mái **3–4 chiếc ô tô đồ chơi** nối đuôi nhau trên cả Làn A và Làn B — khớp chính xác từng centimet với firmware `v3` (`LANE_LENGTH_CM = 35`, `IR #1 = 15 cm`, `IR #2 = 29 cm`).
+* **Độ dài đường chờ tối đa (`35 cm` mỗi nhánh):** Xếp thoải mái **3–4 chiếc ô tô đồ chơi** nối đuôi nhau trên cả Làn A và Làn B — khớp chính xác từng centimet với firmware (`LANE_LENGTH_CM = 35`, `IR #1 = 15 cm`, `IR #2 = 29 cm`).
 * **Góc vỉa hè trung tâm cực rộng (`35 × 35 cm`):** Toàn bộ **3 mắt IR**, **2 trụ đèn + 2 LED 7 thanh** đều bám sát 2 cạnh trong của góc này → đi dây ngắn tối đa, **giấu sạch 100% mạch điện** ngay trong gầm rỗng `7 cm` bên dưới!
 * **Góc nhìn demo trực diện 100%:** Đặt ô Ngã tư `15 × 15 cm` ở góc **TRÊN-PHẢI**, người xem/giảng viên đứng ở phía trước nhìn thấy trọn vẹn cả 2 nhánh đường, 2 trụ đèn, 2 LED 7 thanh, vạch dừng và toàn bộ cảm biến mà không có vật nào che khuất.
 

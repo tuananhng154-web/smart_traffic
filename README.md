@@ -1,4 +1,4 @@
-# 🚦 SMART TRAFFIC LIGHT SYSTEM USING IoT (Full IoT v3)
+# 🚦 SMART TRAFFIC LIGHT SYSTEM USING IoT
 
 > Hệ thống điều khiển giao thông ngã tư thông minh ứng dụng kiến trúc **Edge – Cloud** trên vi điều khiển **ESP32-C3-DevKitM-1 Dual USB**, kết hợp **2x RFID RC522**, **3x Cảm biến IR**, **1x Siêu âm HC-SR04**, **3x IC dịch thanh ghi 74HC595N** và **Web Dashboard IoT** thời gian thực.
 
@@ -44,6 +44,7 @@
 4. **Xe ưu tiên `115` thông minh (`RFID #1 → RFID #2`, còi nhịp `250ms/250ms`):** Kêu còi liên tục từ lúc `RFID #1` phát hiện xe đến cho tới khi `RFID #2` xác nhận đã qua ngã tư; chủ động rút Đỏ `> 8s` về đúng `8s` để xả hàng xe dân; nếu đang Xanh `< 8s` thì dừng đếm giây giữ Xanh và đếm lại từ `3s` đối xứng 2 làn sau khi xe đi qua.
 5. **Web Dashboard giám sát & cưỡng chế từ xa (Manual Override):** Hiển thị realtime 2 trụ đèn, số giây trên 2 LED 7 thanh, độ dài hàng xe `cm` của 2 làn, bảng phạt nguội tìm kiếm theo biển số/UID, nút cưỡng chế `AUTO / FORCE_A / FORCE_B` *(có pha Vàng đệm 2s an toàn)* / `NIGHT / EMERGENCY`.
 
+* **Tài liệu đặc tả yêu cầu (Chức năng & Phi chức năng):** Xem chi tiết tại **[docs/REQUIREMENTS.md](docs/REQUIREMENTS.md)**.
 * **Ảnh chụp minh họa:** *(Cập nhật ảnh thực tế vào `docs/images/` sau khi hoàn thiện sa bàn)*
   <!-- ![Sa bàn tổng quan](docs/images/hardware_overview.jpg) -->
 * **Video demo:** *(Upload video `.mp4` lên mục GitHub Releases và dán link tại đây)*
@@ -234,7 +235,7 @@ flowchart TD
 1. **Topic `.../status` (ESP32 → Dashboard, Retained, buffer `768 B`):**
 ```json
 {
-  "module": "FULL_V3",
+  "module": "SMART_TRAFFIC",
   "state": "A_GREEN",
   "remaining": 14,
   "dispA": -2,
@@ -332,14 +333,15 @@ smart-traffic-iot/
 │   └── config.example.h                                 # File mẫu cấu hình WiFi, MQTT & 4 UID thẻ
 ├── firmware/
 │   └── smart_traffic_esp32c3/
-│       └── smart_traffic_esp32c3.cpp                    # Firmware hoàn chỉnh (Full IoT v3)
+│       └── smart_traffic_esp32c3.cpp                    # Firmware chính hoàn chỉnh
 ├── dashboard/
 │   └── index.html                                       # Web Dashboard realtime + LocalStorage + CSV
 └── docs/
+    ├── REQUIREMENTS.md                                  # Đặc tả yêu cầu chức năng & phi chức năng
     ├── HARDWARE_GUIDE.md                                # Sơ đồ đấu nối chi tiết 11 GPIO + 3x 74HC595
     ├── TESTING_ROADMAP.md                               # 9 kịch bản test mật độ & checklist nghiệm thu
     ├── DIORAMA_DESIGN.md                                # Bản vẽ & Cut List sa bàn 1/4 ngã tư 50×50 cm
-    └── TaiLieu_PhanTich_Firmware_SmartTraffic.pdf       # Bản PDF phân tích firmware v3
+    └── TaiLieu_PhanTich_Firmware_SmartTraffic.pdf       # Bản PDF phân tích chi tiết firmware
 ```
 
 ### Các bước cài đặt & chạy thử

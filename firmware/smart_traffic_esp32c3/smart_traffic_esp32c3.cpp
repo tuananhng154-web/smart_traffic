@@ -1,6 +1,6 @@
 /*
  * =========================================================================
- * SMART TRAFFIC LIGHT SYSTEM — HỆ THỐNG HOÀN CHỈNH (FULL IoT - v3)
+ * SMART TRAFFIC LIGHT SYSTEM — HỆ THỐNG GIAO THÔNG THÔNG MINH IoT
  * Cấu hình: 2x RFID RC522 + 3x IR + 1x HC-SR04 + 3x IC 74HC595N nối tầng
  * Board:    ESP32-C3-DevKitM-1 Dual USB (cắm cáp vào cổng chữ COM!)
  * Sa bàn:   50x50cm (ngã tư 15x15cm, chiều dài làn đo L = 35cm)
@@ -368,7 +368,7 @@ void publishStatus(int remainingSec) {
   if (!mqtt.connected()) return;
 
   StaticJsonDocument<768> doc;
-  doc["module"]          = "FULL_V3";
+  doc["module"]          = "SMART_TRAFFIC";
   doc["state"]           = stateToString(currentState);
   doc["remaining"]       = remainingSec;
   doc["dispA"]           = lastLaneADisp; // -2: tắt, -1: "-", 0..8: số trên LED A
@@ -678,7 +678,7 @@ void maintainConnectivity(unsigned long now) {
       if (mqtt.connect(clientId.c_str())) {
         Serial.println("[MQTT] Ket noi thanh cong!");
         mqtt.subscribe(topicCmd.c_str());
-        publishEvent("SYSTEM", "ESP32-C3 Full System v3 (2x IR + HC-SR04 Midpoint Density) Online");
+        publishEvent("SYSTEM", "ESP32-C3 Smart Traffic System (2x IR + HC-SR04 Midpoint Density) Online");
         publishStatus(lastRemainingSec < 0 ? 0 : lastRemainingSec);
       }
     }
@@ -936,7 +936,7 @@ void setup() {
   Serial.begin(115200);
   delay(800);
   Serial.println("\n=======================================================");
-  Serial.println("  SMART TRAFFIC IoT FULL v3 (2xIR + HC-SR04 Midpoint)  ");
+  Serial.println("  SMART TRAFFIC LIGHT IoT (2xIR + HC-SR04 Midpoint)    ");
   Serial.println("=======================================================");
 
   topicStatus = String(MQTT_BASE_TOPIC) + "/status";

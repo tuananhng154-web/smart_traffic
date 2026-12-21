@@ -1,4 +1,4 @@
-# KỊCH BẢN TEST & CHECKLIST NGHIỆM THU HỆ THỐNG FULL v3
+# KỊCH BẢN TEST & CHECKLIST NGHIỆM THU HỆ THỐNG GIAO THÔNG THÔNG MINH IoT
 **Vi điều khiển:** ESP32-C3-DevKitM-1 Dual USB *(LUÔN cắm cáp vào cổng chữ **`COM`**!)*  
 **Sa bàn thực tế:** `50 × 50 cm` *(ngã tư `15 × 15 cm`, đường dẫn dài `35 cm`)*  
 **Firmware:** `firmware/smart_traffic_esp32c3/smart_traffic_esp32c3.cpp` (`env:full`)  
@@ -32,9 +32,9 @@
 
 ---
 
-## 2. Kịch bản test chi tiết Phần Mật Độ Giao Thông (`v3` — 2 IR Làn A + IR #3 & HC-SR04 Làn B)
+## 2. Kịch bản test chi tiết Phần Mật Độ Giao Thông (2 IR Làn A + IR #3 & HC-SR04 Làn B)
 
-**Công thức đã cài trong firmware `v3`:**
+**Công thức đã cài trong firmware:**
 * **Làn A (`2x IR` tại `15 cm` và `29 cm`, làn `35 cm`):**
   * `IR1 = 0` *(kể cả `IR1 = 0, IR2 = 1`)* → **`Q_A = 0 cm`**
   * `IR1 = 1, IR2 = 0` *(nằm giữa 2 IR)* → **`Q_A = 22 cm`** *(trung điểm `(15+29)/2`)*
@@ -65,7 +65,7 @@
 
 ---
 
-## 3. Checklist nhanh 4 phần còn lại (Kiểm tra không ảnh hưởng chéo sau khi lên `v3`)
+## 3. Checklist nhanh 4 phần còn lại (Kiểm tra tổng thể không ảnh hưởng chéo)
 
 - [ ] **1. Chu kỳ `15s` & LED 7 thanh (`≤ 8s`):** Bật nguồn sáng `8-8` + 6 bóng trong `0.8s`; Xanh `12s` + Vàng `3s` = Đỏ `15s`; LED chỉ bật khi `≤ 8s`.
 - [ ] **2. Vượt đèn đỏ (`RFID #2` — KHÔNG Buzzer):**
