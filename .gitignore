@@ -1,0 +1,13 @@
+# PlatformIO build & library caches
+.pio/
+
+# VS Code personal workspace settings
+.vscode/
+
+# Local secrets (WiFi credentials & personal RFID UIDs)
+# Copy include/config.example.h -> include/config.h for local builds
+include/config.h
+
+# OS junk files
+.DS_Store
+Thumbs.db
