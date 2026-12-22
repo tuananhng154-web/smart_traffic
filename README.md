@@ -2,10 +2,14 @@
 
 > Hệ thống điều khiển giao thông ngã tư thông minh ứng dụng kiến trúc **Edge – Cloud** trên vi điều khiển **ESP32-C3-DevKitM-1 Dual USB**, kết hợp **2x RFID RC522**, **3x Cảm biến IR**, **1x Siêu âm HC-SR04**, **3x IC dịch thanh ghi 74HC595N** và **Web Dashboard IoT** thời gian thực.
 
-[![MCU](https://img.shields.io/badge/MCU-ESP32--C3%20Dual%20USB-blue)](docs/HARDWARE_GUIDE.md)
+[![MCU](https://img.shields.io/badge/MCU-ESP32--C3%20Dual%20USB-blue)](docs/phan-cung/HARDWARE_GUIDE.md)
 [![Framework](https://img.shields.io/badge/Build-PlatformIO%20(Arduino)-orange)](platformio.ini)
 [![Protocol](https://img.shields.io/badge/IoT-MQTT%20%2F%20WebSocket-brightgreen)](dashboard/index.html)
 [![Architecture](https://img.shields.io/badge/Architecture-Edge%20%E2%80%93%20Cloud%20Non--Blocking-purple)](firmware/smart_traffic_esp32c3/smart_traffic_esp32c3.cpp)
+
+---
+
+> **Người mới nhận project:** đọc **[BAN_GIAO.md](BAN_GIAO.md)** trước. **Người quay video:** xem **[docs/README.md](docs/README.md)**.
 
 ---
 
@@ -44,7 +48,8 @@
 4. **Xe ưu tiên `115` thông minh (`RFID #1 → RFID #2`, còi nhịp `250ms/250ms`):** Kêu còi liên tục từ lúc `RFID #1` phát hiện xe đến cho tới khi `RFID #2` xác nhận đã qua ngã tư; chủ động rút Đỏ `> 8s` về đúng `8s` để xả hàng xe dân; nếu đang Xanh `< 8s` thì dừng đếm giây giữ Xanh và đếm lại từ `3s` đối xứng 2 làn sau khi xe đi qua.
 5. **Web Dashboard giám sát & cưỡng chế từ xa (Manual Override):** Hiển thị realtime 2 trụ đèn, số giây trên 2 LED 7 thanh, độ dài hàng xe `cm` của 2 làn, bảng phạt nguội tìm kiếm theo biển số/UID, nút cưỡng chế `AUTO / FORCE_A / FORCE_B` *(có pha Vàng đệm 2s an toàn)* / `NIGHT / EMERGENCY`.
 
-* **Tài liệu đặc tả yêu cầu (Chức năng & Phi chức năng):** Xem chi tiết tại **[docs/REQUIREMENTS.md](docs/REQUIREMENTS.md)**.
+* **Tài liệu đặc tả yêu cầu (Chức năng & Phi chức năng):** Xem chi tiết tại **[docs/thiet-ke/REQUIREMENTS.md](docs/thiet-ke/REQUIREMENTS.md)**.
+* **Web dashboard 3D & server lưu lịch sử:** mô tả chức năng tại **[docs/thiet-ke/FEATURES.md](docs/thiet-ke/FEATURES.md)**, thiết kế tại **[docs/thiet-ke/SYSTEM_DESIGN.md](docs/thiet-ke/SYSTEM_DESIGN.md)**, kịch bản demo tại **[docs/quay-video/DEMO_SCRIPT.md](docs/quay-video/DEMO_SCRIPT.md)**.
 * **Ảnh chụp minh họa:** *(Cập nhật ảnh thực tế vào `docs/images/` sau khi hoàn thiện sa bàn)*
   <!-- ![Sa bàn tổng quan](docs/images/hardware_overview.jpg) -->
 * **Video demo:** *(Upload video `.mp4` lên mục GitHub Releases và dán link tại đây)*
@@ -90,7 +95,7 @@
 
 ## 4. Sơ đồ Schematic & Đấu nối phần cứng
 
-> 📖 Xem hướng dẫn đấu nối chi tiết từng chân `5161AS`, sơ đồ cắm breadboard 3 IC `74HC595N` tại **[docs/HARDWARE_GUIDE.md](docs/HARDWARE_GUIDE.md)** và bản vẽ cắt bìa sa bàn `50×50 cm` tại **[docs/DIORAMA_DESIGN.md](docs/DIORAMA_DESIGN.md)**.
+> 📖 Xem hướng dẫn đấu nối chi tiết từng chân `5161AS`, sơ đồ cắm breadboard 3 IC `74HC595N` tại **[docs/phan-cung/HARDWARE_GUIDE.md](docs/phan-cung/HARDWARE_GUIDE.md)** và bản vẽ cắt bìa sa bàn `50×50 cm` tại **[docs/phan-cung/DIORAMA_DESIGN.md](docs/phan-cung/DIORAMA_DESIGN.md)**.
 
 <!-- ![Sơ đồ đấu nối tổng quan](docs/images/schematic.png) -->
 
@@ -325,36 +330,30 @@ int calcDensityBonusSec(float qSelf, float qOther) {
 
 ### Cấu trúc thư mục dự án
 ```text
-smart-traffic-iot/
-├── .gitignore                                           # Chặn .pio/, .vscode/ & include/config.h
-├── README.md                                            # Tài liệu tổng quan & đặc tả hệ thống
-├── platformio.ini                                       # Cấu hình PlatformIO (env:full)
-├── include/
-│   └── config.example.h                                 # File mẫu cấu hình WiFi, MQTT & 4 UID thẻ
+smart_traffic/
+├── BAN_GIAO.md            # Đọc đầu tiên: tình trạng, sửa gì ở đâu, việc nên làm tiếp
+├── scripts/               # Bấm đúp để chạy: 1 nạp firmware, 2 mở web mạch thật, 3 mở web giả lập
+├── platformio.ini         # Cấu hình biên dịch firmware
+├── include/               # config.example.h (mẫu), config.wokwi.h, config.h (tự tạo, không đưa lên Git)
 ├── firmware/
-│   └── smart_traffic_esp32c3/
-│       └── smart_traffic_esp32c3.cpp                    # Firmware chính hoàn chỉnh
-├── dashboard/
-│   └── index.html                                       # Web Dashboard realtime + LocalStorage + CSV
-└── docs/
-    ├── REQUIREMENTS.md                                  # Đặc tả yêu cầu chức năng & phi chức năng
-    ├── HARDWARE_GUIDE.md                                # Sơ đồ đấu nối chi tiết 11 GPIO + 3x 74HC595
-    ├── TESTING_ROADMAP.md                               # 9 kịch bản test mật độ & checklist nghiệm thu
-    ├── DIORAMA_DESIGN.md                                # Bản vẽ & Cut List sa bàn 1/4 ngã tư 50×50 cm
-    └── TaiLieu_PhanTich_Firmware_SmartTraffic.pdf       # Bản PDF phân tích chi tiết firmware
+│   ├── smart_traffic_esp32c3/   # Firmware chính
+│   └── test_pc/                 # Kiểm thử firmware trên máy tính, không cần mạch
+├── webapp/                # Server và web giám sát đang dùng
+├── dashboard/             # simulator.js (webapp đang dùng) và web cũ index.html
+├── wokwi/                 # Mạch mô phỏng; wokwi/web/ là bản sinh tự động
+└── docs/                  # Tài liệu, mục lục ở docs/README.md
 ```
 
 ### Các bước cài đặt & chạy thử
-1. **Tạo file cấu hình cá nhân:** Copy `include/config.example.h` thành `include/config.h`, điền tên/mật khẩu WiFi **2.4 GHz** và 4 mã UID thẻ RFID của bạn.
-2. **Nạp firmware qua PlatformIO:** Cắm cáp USB-C vào đúng **cổng chữ `COM`** trên ESP32-C3 Dual USB → mở thư mục bằng VS Code (PlatformIO) → bấm **Upload (`→`)** cho `env:full` → mở **Serial Monitor (`115200 baud`)**.
-3. **Mở Web Dashboard:** Mở trực tiếp file [`dashboard/index.html`](dashboard/index.html) bằng Chrome/Edge, kiểm tra ô Topic khớp `CFG_MQTT_BASE_TOPIC` → xác nhận báo **`MQTT: Đã kết nối`** & **`ESP32: Online`**.
+1. **Nạp firmware:** cắm cáp vào **cổng chữ `COM`**, bấm đúp `scripts/1_nap_firmware.bat`. Lần đầu, điền WiFi **2.4 GHz** và mã thẻ vào `include/config.h` khi được hỏi. Có thể dùng nút Upload của PlatformIO trong VS Code thay thế.
+2. **Mở web:** bấm đúp `scripts/2_mo_web_mach_that.bat` (mạch thật) hoặc `scripts/3_mo_web_gia_lap.bat` (không cần mạch), rồi mở địa chỉ hiện trên cửa sổ.
 
 ### Kịch bản Self-Test nhanh (30 giây)
 1. **Power-on Self-Test:** Vừa bật nguồn, cả **2 LED 7 thanh sáng số `8`** và **6 bóng đèn sáng đồng loạt `0,8s`**; Serial in `Version: 0x92 (OK)` cho cả 2 `RFID` và khoảng cách khởi động của `HC-SR04`.
 2. **Kiểm tra chu kỳ & đếm ngược:** Đèn chạy `12s Xanh + 3s Vàng = 15s Đỏ`; LED 7 thanh mỗi trụ chỉ bật sáng khi còn `≤ 8s`.
 3. **Kiểm tra 3 tính năng thông minh:** Che `IR #1` lúc Làn A Đỏ → sang Xanh A tự chốt `16s (+4s)`; quẹt thẻ xe dân thường qua `RFID #2` lúc Làn A Đỏ (`≥ 0.5s`) → Dashboard lưu biên bản biển số; quẹt thẻ `115` qua `RFID #1` → còi bíp-bíp & rút Đỏ về `8s`, quẹt qua `RFID #2` → tắt còi!
 
-> 📋 Xem đầy đủ **9 kịch bản test mật độ (`T1–T9`)** và checklist nghiệm thu tại **[docs/TESTING_ROADMAP.md](docs/TESTING_ROADMAP.md)**.
+> 📋 Xem đầy đủ **9 kịch bản test mật độ (`T1–T9`)** và checklist nghiệm thu tại **[docs/phan-cung/TESTING_ROADMAP.md](docs/phan-cung/TESTING_ROADMAP.md)**.
 
 ---
 
