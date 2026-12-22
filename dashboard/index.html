@@ -258,6 +258,7 @@
       <div class="status-group">
         <span id="espBadge" class="pill offline"><span class="dot"></span>ESP32: Offline</span>
         <span id="mqttBadge" class="pill offline"><span class="dot"></span>MQTT: Chưa kết nối</span>
+        <button id="simToggle" class="btn btn-purple btn-sm" onclick="toggleSim()">🧪 Bật giả lập</button>
       </div>
     </header>
 
@@ -267,6 +268,20 @@
       <input id="topicInput" type="text" value="nhom02/smart_traffic_ta" />
       <button class="btn btn-blue" onclick="connectMqtt()">Kết nối lại</button>
       <span class="conn-meta" id="lastSeenText">Chưa nhận gói tin nào • Broker: broker.hivemq.com (WSS :8884)</span>
+    </div>
+
+    <!-- BẢNG GIẢ LẬP (chỉ hiện khi bật chế độ giả lập) -->
+    <div id="simPanel" class="conn-bar" style="display:none; border-color:var(--purple);">
+      <strong>🧪 Giả lập cảm biến:</strong>
+      <label><input type="checkbox" onchange="sim.input.irA1 = this.checked" style="width:auto"> IR1 làn A</label>
+      <label><input type="checkbox" onchange="sim.input.irA2 = this.checked" style="width:auto"> IR2 làn A</label>
+      <label><input type="checkbox" onchange="sim.input.irB = this.checked" style="width:auto"> IR3 làn B</label>
+      <label>Siêu âm B: <span id="simUsText">20</span> cm
+        <input type="range" min="2" max="40" value="20" style="width:140px; vertical-align:middle;"
+               oninput="sim.input.usCm = +this.value; document.getElementById('simUsText').textContent = this.value"></label>
+      <button class="btn btn-red btn-sm" onclick="sim.carPass()">🚗 Xe thường qua vạch (RFID #2)</button>
+      <button class="btn btn-purple btn-sm" onclick="sim.emergencyArrive()">🚑 115 đến (RFID #1)</button>
+      <button class="btn btn-teal btn-sm" onclick="sim.emergencyPass()">✅ 115 qua ngã tư (RFID #2)</button>
     </div>
 
     <!-- ALERT BANNER -->
@@ -448,13 +463,32 @@
     </div>
   </div>
 
+  <script src="simulator.js"></script>
   <script>
+    // Chế độ giả lập bật bằng ?sim=1; dữ liệu giả được lưu riêng, không lẫn với dữ liệu thật
+    const SIM_MODE = new URLSearchParams(location.search).has("sim");
+    const SIM_SUFFIX = SIM_MODE ? "_sim" : "";
+    let sim = null;
+
+    function toggleSim() {
+      location.search = SIM_MODE ? "" : "?sim=1";
+    }
+
+    function startSim() {
+      document.getElementById("simPanel").style.display = "flex";
+      document.getElementById("simToggle").textContent = "⏹ Tắt giả lập";
+      document.querySelector(".conn-bar").style.display = "none";
+      setPill("mqttBadge", true, "Giả lập (không dùng MQTT)");
+      sim = createSimulator(handleStatus, handleEvent);
+      setInterval(sim.tick, 100);
+    }
+
     // =====================================================================
     // KHÓA LƯU TRỮ LOCALSTORAGE (Tự động giữ dữ liệu khi F5 / tắt trình duyệt)
     // =====================================================================
     const LS_KEYS = {
-      TICKETS: "smart_traffic_nhom02_tickets_v1",
-      LOGS:    "smart_traffic_nhom02_logs_v1",
+      TICKETS: "smart_traffic_nhom02_tickets_v1" + SIM_SUFFIX,
+      LOGS:    "smart_traffic_nhom02_logs_v1" + SIM_SUFFIX,
       TOPIC:   "smart_traffic_nhom02_topic_v1"
     };
 
@@ -837,6 +871,7 @@
     }
 
     function sendCmd(cmd) {
+      if (SIM_MODE) { addLog("OVERRIDE", "Gửi lệnh tới ESP32 giả lập: " + cmd); sim.command(cmd); return; }
       if (!client || !client.connected) { alert("Dashboard chưa kết nối MQTT!"); return; }
       client.publish(baseTopic + "/cmd", cmd);
       addLog("OVERRIDE", "Gửi lệnh xuống ESP32: " + cmd);
@@ -854,7 +889,7 @@
       updateDbStatus();
       renderTickets();
       renderLogs();
-      connectMqtt();
+      if (SIM_MODE) startSim(); else connectMqtt();
     });
   </script>
 </body>

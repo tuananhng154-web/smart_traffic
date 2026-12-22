@@ -1,0 +1,20 @@
+{
+  "name": "smart-traffic-web",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Server + dashboard cho hệ thống đèn giao thông IoT",
+  "scripts": {
+    "start": "node server/server.js",
+    "wokwi": "node --env-file=wokwi.env server/server.js",
+    "real": "node --env-file=mach_that.env server/server.js",
+    "test": "node server/test.js"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "dependencies": {
+    "aedes": "^2.1.0",
+    "mqtt": "^5.18.1",
+    "three": "^0.188.0"
+  }
+}
