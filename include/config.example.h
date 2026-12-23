@@ -10,7 +10,7 @@
 #define CFG_WIFI_SSID       "YOUR_WIFI_2.4GHZ_NAME"
 #define CFG_WIFI_PASS       "YOUR_WIFI_PASSWORD"
 
-// 2. MQTT Broker & Topic (khớp với ô Topic trên dashboard/index.html)
+// 2. MQTT Broker & Topic (khớp MQTT_BASE_TOPIC trong webapp/mach_that.env)
 #define CFG_MQTT_BROKER     "broker.hivemq.com"
 #define CFG_MQTT_PORT       1883
 #define CFG_MQTT_BASE_TOPIC "nhom02/smart_traffic_ta"

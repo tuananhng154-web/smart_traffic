@@ -2,7 +2,7 @@
 
 **Dự án:** Hệ thống Giao thông Thông minh tại Ngã tư ứng dụng Công nghệ IoT *(Smart Traffic Light System using IoT)*  
 **Đơn vị thực hiện:** Nhóm 02 — Học phần *Internet of Things (IoT)*  
-**Phạm vi áp dụng:** Hệ thống phần cứng thực tế chạy trên **ESP32-C3-DevKitM-1 Dual USB**, sa bàn 1/4 ngã tư (`50 × 50 cm`, ngã tư `15 × 15 cm`, đường dẫn `L = 35 cm`) và Web Dashboard IoT thời gian thực.
+**Phạm vi áp dụng:** Hệ thống phần cứng thực tế chạy trên **ESP32-C3-DevKitM-1 Dual USB**, sa bàn 1/4 ngã tư (chiều dài vùng đo `L = 30 cm`) và Web Dashboard IoT thời gian thực (`webapp/`).
 
 ---
 
@@ -28,19 +28,19 @@
 * Hai LED 7 thanh âm chung `5161AS` gắn độc lập tại 2 trụ đèn (`IC2` cho Làn A, `IC3` cho Làn B) tuân theo quy tắc thực tế: **chỉ sáng hiển thị đếm ngược từ `8 → 1` giây cuối**; khi thời gian còn lại `> 8s`, đang giữ Xanh chờ xe ưu tiên (`HOLD`) hoặc chế độ nháy vàng ban đêm thì **tự động tắt LED** (`0x00`); khi cưỡng chế thủ công thì hiển thị dấu `-`.
 
 ### FR2 — Điều tiết đèn xanh thích ứng theo mật độ 2 làn & Chống bỏ đói
-* Hệ thống đo mật độ liên tục mỗi `150 ms` ở mọi pha đèn và **chuẩn hóa độ dài hàng xe 2 làn về cùng đơn vị `cm`** trên chiều dài làn đo `L = 35 cm`:
-  * **Làn A (`2x IR` đặt ở `15 cm` và `29 cm`, lọc debounce `300 ms`):**
+* Hệ thống đo mật độ liên tục mỗi `150 ms` ở mọi pha đèn và **chuẩn hóa độ dài hàng xe 2 làn về cùng đơn vị `cm`** trên chiều dài làn đo `L = 30 cm`:
+  * **Làn A (`2x IR` đặt ở `15 cm` và `23 cm`, lọc debounce `300 ms`):**
     * `IR #1 = 0` *(kể cả `IR #1 = 0, IR #2 = 1`: bỏ qua mặc định 1 xe lẻ vừa đi qua `IR #2`)* → $Q_A = 0\text{ cm}$ *(Thông thoáng)*.
-    * `IR #1 = 1, IR #2 = 0` *(đuôi hàng xe nằm giữa 2 IR)* → áp dụng **Ước lượng Trung điểm** $Q_A = \frac{15 + 29}{2} = 22\text{ cm}$ *(Đông vừa)*.
-    * `IR #1 = 1, IR #2 = 1` *(tắc dài vượt `IR #2`)* → $Q_A = \frac{29 + 35}{2} = 32\text{ cm}$ *(Tắc dài)*.
-  * **Làn B (`IR #3` tại vạch dừng + `HC-SR04` cuối đường `35 cm`, Sensor Fusion + lọc Median-3):**
+    * `IR #1 = 1, IR #2 = 0` *(đuôi hàng xe nằm giữa 2 IR)* → áp dụng **Ước lượng Trung điểm** $Q_A = \frac{15 + 23}{2} = 19\text{ cm}$ *(Đông vừa)*.
+    * `IR #1 = 1, IR #2 = 1` *(tắc dài vượt `IR #2`)* → $Q_A = \frac{23 + 30}{2} = 26.5\text{ cm}$ *(Tắc dài)*.
+  * **Làn B (`IR #3` tại vạch dừng + `HC-SR04` cuối đường `30 cm`, Sensor Fusion + lọc Median-3):**
     * Khi `IR #3 = 0` *(không có xe dừng ở vạch dừng)* → ép cứng $Q_B = 0\text{ cm}$ để loại bỏ hoàn toàn nhiễu phản xạ siêu âm.
-    * Khi `IR #3 = 1` → tính độ dài hàng xe thực đo $Q_B = \text{clamp}(35 - d_{\text{med}},\ 6,\ 35)\text{ cm}$.
+    * Khi `IR #3 = 1` → tính độ dài hàng xe thực đo $Q_B = \text{clamp}(30 - d_{\text{med}},\ 6,\ 30)\text{ cm}$.
 * **Quy tắc cộng giờ theo chênh lệch tương đối** ($\Delta Q = Q_{\text{mình}} - Q_{\text{đối diện}}$):
   * $\Delta Q < 5\text{ cm}$ *(vùng chết `±5 cm`)* → `+0s` (chạy đúng `12s` chuẩn).
-  * $\Delta Q \ge 5\text{ cm}$ → cứ dài hơn đối diện **`5 cm` cộng `+1s`**, tối đa **`+6s`** *(đèn Xanh tối đa `18s`)*.
+  * $\Delta Q \ge 5\text{ cm}$ → cứ dài hơn đối diện **`5 cm` cộng `+1s`**, tối đa **`+6s`** *(đèn Xanh tối đa `18s` cho Làn B, `17s` cho Làn A)*.
 * **Cơ chế cấp giờ Lai (Pre-Green + Top-up):** Chốt thời lượng ngay đầu pha Xanh dựa trên hàng xe tích tụ trong pha Đỏ; cho phép cộng bù khi mật độ tăng thêm trong giai đoạn còn `> 8s`; **khóa cứng không cộng thêm khi còn `≤ 8s`** để LED 7 thanh không bị giật tắt giữa chừng.
-* **Chống bỏ đói khi cả 2 làn cùng ùn tắc nặng ($Q_A \ge 29\text{ cm}$ và $Q_B \ge 29\text{ cm}$):** Tự động vận hành công bằng **`12s / 12s`** và đẩy sự kiện cảnh báo **`CONGESTION_BOTH`** lên Web Dashboard *(cooldown `15s`)*.
+* **Chống bỏ đói khi cả 2 làn cùng ùn tắc nặng ($Q_A \ge 23\text{ cm}$ và $Q_B \ge 23\text{ cm}$):** Tự động vận hành công bằng **`12s / 12s`** và đẩy sự kiện cảnh báo **`CONGESTION_BOTH`** lên Web Dashboard *(cooldown `15s`)*.
 
 ### FR3 — Mở luồng xanh đón trước & Cảnh báo cho xe ưu tiên (`RFID #1 → RFID #2`)
 * Đầu đọc **`RFID #1` (`IO7`)** đặt tại đầu đường Làn A nhận diện thẻ xe cứu thương hợp lệ (`CUU-THUONG-115`), đầu đọc **`RFID #2` (`IO18`)** tại vạch dừng ngã tư xác nhận xe đã đi qua.
@@ -64,7 +64,7 @@
 
 ### FR5 — Kết nối IoT, Web Dashboard giám sát & Lưu trữ dữ liệu
 * ESP32-C3 đồng bộ trạng thái đèn, số hiển thị trên 2 LED 7 thanh, trạng thái 3 IR, khoảng cách siêu âm `HC-SR04`, độ dài hàng xe `cm` của 2 làn và thống kê vi phạm/ưu tiên lên MQTT Broker (`broker.hivemq.com`) qua 3 topic `/status`, `/event`, `/cmd`.
-* Web Dashboard (`dashboard/index.html`) hiển thị mô phỏng ngã tư thời gian thực, cảnh báo banner tức thời, bộ lọc nhật ký, tìm kiếm biên bản theo biển số/UID, **lưu vĩnh viễn vào `LocalStorage`** *(tối đa 500 biên bản & 300 nhật ký)* và hỗ trợ **xuất file Excel `.CSV`** chuẩn UTF-8 BOM không lỗi tiếng Việt.
+* Web Dashboard (`webapp/`) hiển thị mô phỏng ngã tư 3D thời gian thực, cảnh báo tức thời, bộ lọc nhật ký, tìm kiếm biên bản theo biển số/UID, **lưu SQLite 7 ngày (`webapp/data/mach_that.db`)** và hỗ trợ **xuất file Excel `.CSV`** chuẩn UTF-8 BOM không lỗi tiếng Việt.
 
 ### FR6 — Điều khiển cưỡng chế từ xa (Manual Override)
 * Cho phép người vận hành từ Web Dashboard gửi 6 lệnh xuống ESP32-C3:
@@ -94,7 +94,7 @@
 
 ### NFR4 — Bảo mật cấu hình & Tính dễ bảo trì
 * Tách biệt thông tin nhạy cảm (WiFi SSID/Password, MQTT Topic, danh sách UID thẻ) vào `include/config.h` (được loại khỏi Git qua `.gitignore`) và cung cấp file mẫu `include/config.example.h`.
-* Toàn bộ tham số hình học sa bàn (`LANE_LENGTH_CM = 35`, `LANE_A_IR1_CM = 15`, `LANE_A_IR2_CM = 29`) và tham số thời gian được gom thành hằng số tập trung ở đầu firmware, dễ hiệu chỉnh mà không cần sửa thuật toán.
+* Toàn bộ tham số hình học sa bàn (`LANE_LENGTH_CM = 30`, `LANE_A_IR1_CM = 15`, `LANE_A_IR2_CM = 23`) và tham số thời gian được gom thành hằng số tập trung ở đầu firmware, dễ hiệu chỉnh mà không cần sửa thuật toán.
 * Sa bàn `50 × 50 × 7 cm` thiết kế gầm kỹ thuật giấu kín dây kèm **nắp bảo trì rời `20 × 20 cm`** giúp thao tác kiểm tra mạch nhanh gọn.
 
 ### NFR5 — Hiệu năng tài nguyên & Khả năng mở rộng
@@ -111,5 +111,5 @@
 | **FR2** | Mật độ 2 làn (`cm`) & Chống bỏ đói | `IR #1, #2` (`IO0, IO1`), `IR #3` (`IO3`), `HC-SR04` (`IO2, IO19`) | `updateDensitySensors()`, `calcDensityBonusSec()`, `applyDensityTopUp()` |
 | **FR3** | Xe ưu tiên `115` & Còi `250ms` | `RFID #1` (`IO7`), `RFID #2` (`IO18`), Buzzer (`IC1 Q6`) | `handleEmergencyApproaching()`, `activateHoldGreen()`, `finishEmergency()`, `updateBuzzer()` |
 | **FR4** | Phạt nguội vượt đèn đỏ (`+0.5s`) | `RFID #2` (`IO18`) + 4 thẻ từ | `checkBothRfid()`, `isLaneARedState()`, `lookupLicensePlate()` |
-| **FR5** | IoT MQTT, Dashboard & CSV | WiFi ESP32-C3, HiveMQ Broker, Trình duyệt | `publishStatus()`, `publishEvent()`, `dashboard/index.html` (`LocalStorage`, `exportTicketsCSV()`) |
+| **FR5** | IoT MQTT, Dashboard & CSV | WiFi ESP32-C3, HiveMQ Broker, Node.js + SQLite | `publishStatus()`, `publishEvent()`, `webapp/server/server.js`, `webapp/public/` |
 | **FR6** | Điều khiển cưỡng chế từ xa | MQTT `/cmd` ↔ FSM ESP32-C3 | `onMqttMessage()`, `STATE_FORCE_A_WAIT`, `STATE_FORCE_B_WAIT`, `STATE_NIGHT_BLINK` |

@@ -57,7 +57,7 @@ function gauge(id, ratio, color) {
   f.style.strokeDashoffset = ARC_LEN * (1 - Math.min(1, Math.max(0, ratio)));
   f.style.stroke = color;
 }
-all('.ticks').forEach(t => { for (let v = 0; v <= 35; v += 5) { const s = node('span'); s.append(node('b', v, { style: 'font-weight:400' })); t.append(s); } });
+all('.ticks').forEach(t => { for (let v = 0; v <= 30; v += 5) { const s = node('span'); s.append(node('b', v, { style: 'font-weight:400' })); t.append(s); } });
 
 // ---------- Trạng thái trực tiếp ----------
 const showLink = () => $('connDevice').classList.toggle('off', Date.now() - lastSeen > 6000);
@@ -81,20 +81,15 @@ function render(d, stale = false) {
   const q = { A: Number(d.queueACm) || 0, B: Number(d.queueBCm) || 0 }, lv = { A: d.levelA, B: d.levelB };
   for (const k of ['A', 'B']) {
     $('q' + k).textContent = Math.round(q[k]);
-    $('m' + k).style.left = Math.min(100, q[k] / 35 * 100) + '%';
+    $('m' + k).style.left = Math.min(100, q[k] / 30 * 100) + '%';
     $('lv' + k).textContent = LEVEL[lv[k]] || '';
     $('lv' + k).className = 'level l' + (Number(lv[k]) || 0);
-    if (d.source === 'virtual') all(`[data-lane=${k}] button`).forEach(b => b.classList.toggle('on', +b.dataset.n === lv[k]));
   }
-  const load = Math.round((q.A + q.B) / 70 * 100);
+  const load = Math.round((q.A + q.B) / 60 * 100);
   $('load').textContent = load;
   gauge('gLoad', load / 100, 'var(--blue)');
 
   $('emgState').textContent = d.emergencyActive ? 'Xe 115 đang đến ngã tư' : 'Không có xe đang đến';
-  $('btnEmg').textContent = d.emergencyActive ? 'Xe 115 đã qua' : 'Gọi xe 115';
-  $('btnCar').disabled = !d.aRed;
-  $('btnCar').title = d.aRed ? '' : 'Chỉ dùng được khi làn A đang đỏ';
-  if (d.source === 'virtual') $('simAuto').checked = !!d.autoTraffic;
 }
 
 async function refreshToday() {
@@ -118,9 +113,9 @@ function drawChart(h) {
   const host = $('chart'), data = h.series;
   if (!data.length) return host.replaceChildren(node('div', 'Chưa có dữ liệu trong khoảng này', { class: 'empty' }));
   const W = host.clientWidth, H = host.clientHeight, L = 30, R = 6, T = 8, B = 24, end = Date.now();
-  const x = t => L + (t - h.since) / (end - h.since) * (W - L - R), y = v => T + (1 - v / 40) * (H - T - B);
+  const x = t => L + (t - h.since) / (end - h.since) * (W - L - R), y = v => T + (1 - v / 30) * (H - T - B);
   const s = svg('svg', { width: W, height: H });
-  for (let v = 0; v <= 40; v += 10) s.append(svg('line', { x1: L, x2: W - R, y1: y(v), y2: y(v), class: 'line' }), svg('text', { x: L - 8, y: y(v) + 4, 'text-anchor': 'end' }, v));
+  for (let v = 0; v <= 30; v += 10) s.append(svg('line', { x1: L, x2: W - R, y1: y(v), y2: y(v), class: 'line' }), svg('text', { x: L - 8, y: y(v) + 4, 'text-anchor': 'end' }, v));
   const steps = W < 600 ? 2 : 4;
   for (let i = 0; i <= steps; i++) { const t = h.since + (end - h.since) * i / steps; s.append(svg('text', { x: x(t), y: H - 4, 'text-anchor': i === 0 ? 'start' : i === steps ? 'end' : 'middle' }, clock(t))); }
   for (const [key, color] of [['queueA', 'var(--a)'], ['queueB', 'var(--b)']]) {
@@ -163,9 +158,7 @@ async function loadEvents() {
 
 // ---------- Demo ----------
 const RESULT = { run: 'Đang chạy', ok: 'Đạt', skip: 'Bỏ qua', fail: 'Chưa đạt' };
-const SOURCE = { virtual: 'Thiết bị giả lập: web tự tạo xe và quẹt thẻ.', wokwi: 'Mạch Wokwi: làm theo dòng hướng dẫn màu vàng.', real: 'Mạch thật: làm theo dòng hướng dẫn màu vàng.' };
-const WHERE = { wokwi: 'Trên Wokwi: ', real: 'Trên sa bàn: ' };
-let runner, mode;
+let runner;
 
 $('scenarios').append(...SCENARIOS.map((s, i) => {
   const li = node('li'), b = node('button', undefined, { 'data-id': s.id, disabled: '' });
@@ -184,7 +177,7 @@ $('demoStop').onclick = () => runner.stop();
 function drawDemo(v) {
   $('demoName').textContent = !v.running ? 'Demo' : v.total > 1 ? `Kịch bản ${v.number}/${v.total}: ${v.name}` : v.name;
   $('demoText').textContent = v.text || 'Bấm "Chạy tất cả" (khoảng 2 phút) hoặc chọn một kịch bản để chạy riêng.';
-  $('demoHint').textContent = v.hint ? (v.hint.kind === 'todo' ? WHERE[mode] : '') + v.hint.text : '';
+  $('demoHint').textContent = v.hint ? (v.hint.kind === 'todo' ? 'Trên sa bàn: ' : '') + v.hint.text : '';
   $('demoHint').className = v.hint?.kind || '';
   $('demoCtl').hidden = !v.running;
   $('demoPause').textContent = v.paused ? 'Chạy tiếp' : 'Tạm dừng';
@@ -232,14 +225,6 @@ function show() {
 
 // ---------- Thao tác ----------
 all('[data-cmd]').forEach(b => { b.onclick = () => post('/api/command', { cmd: b.dataset.cmd }); });
-// Đặt mức xe bằng tay = đặt giá trị cảm biến và tắt chế độ tự sinh
-const PRESET = {
-  A: [{ irA1: false, irA2: false }, { irA1: true, irA2: false }, { irA1: true, irA2: true }],
-  B: [{ irB: false, usCm: 40 }, { irB: true, usCm: 19 }, { irB: true, usCm: 3 }],
-};
-all('[data-lane] button').forEach(b => { b.onclick = () => post('/api/sim', { auto: false, ...PRESET[b.parentElement.dataset.lane][b.dataset.n] }); });
-$('btnCar').onclick = () => post('/api/sim', { action: 'car' });
-$('simAuto').onchange = e => post('/api/sim', { auto: e.target.checked });
 $('range').onclick = e => {
   if (e.target.dataset.min) setRange(+e.target.dataset.min);
 };
@@ -251,11 +236,9 @@ addEventListener('resize', () => { if (view === 'history') loadChart(); });
 // ---------- Khởi động ----------
 show();
 drawDemo({ results: {} });
-getJson('/api/status').then(s => {
-  $('simCard').hidden = !s.virtual;
-  mode = s.virtual ? 'virtual' : /wokwi/i.test(s.topic) ? 'wokwi' : 'real';
-  $('demoSource').textContent = SOURCE[mode];
-  runner = createRunner({ mode, ui: openScreen, change: drawDemo, sim: body => post('/api/sim', body), command: cmd => post('/api/command', { cmd }) });
+getJson('/api/status').then(() => {
+  $('demoSource').textContent = 'Mạch thật: làm theo dòng hướng dẫn màu vàng.';
+  runner = createRunner({ ui: openScreen, change: drawDemo, command: cmd => post('/api/command', { cmd }) });
   all('.plan button').forEach(b => { b.disabled = false; });
   setInterval(runner.tick, 250);
 });

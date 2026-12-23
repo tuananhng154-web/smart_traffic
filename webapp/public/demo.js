@@ -5,24 +5,16 @@ const GREEN = 12;                         // giây xanh chuẩn, giống firmwar
 const cm = v => `${Math.round(v)} cm`;
 const inCycle = d => /^[AB]_(GREEN|YELLOW)$/.test(d.state) && !d.emergencyActive;
 
-// Thao tác ngoài mặt đường. Thiết bị giả lập: web tự làm (sim). Wokwi, mạch thật: web hướng dẫn người làm.
+// Thao tác ngoài mặt đường trên sa bàn mạch thật (web hướng dẫn người làm).
 export const ACTIONS = {
-  clear: { sim: { irA1: false, irA2: false, irB: false, usCm: 40 },
-    wokwi: 'gạt cả 3 công tắc IR sang phải', real: 'lấy hết xe ra khỏi hai làn' },
-  jamA: { sim: { irA1: true, irA2: true, irB: false, usCm: 40 },
-    wokwi: 'gạt IR1 và IR2 sang trái, IR3 sang phải', real: 'xếp xe che cả IR1 và IR2 ở làn A, để trống làn B' },
-  clearA: { sim: { irA1: false, irA2: false },
-    wokwi: 'gạt IR1 và IR2 về bên phải', real: 'cho xe làn A chạy hết' },
-  jamBoth: { sim: { irA1: true, irA2: true, irB: true, usCm: 3 },
-    wokwi: 'gạt cả 3 công tắc IR sang trái, bấm vào cảm biến siêu âm rồi kéo về 3 cm', real: 'xếp xe che cả 3 cảm biến IR và sát cảm biến siêu âm' },
-  calm: { sim: { irA1: true, irA2: false, irB: true, usCm: 15 },
-    wokwi: 'gạt cả 3 công tắc IR sang phải', real: 'lấy hết xe ra khỏi hai làn' },
-  arrive: { sim: { action: 'emergencyArrive' },
-    wokwi: 'ngay khi làn B vừa xanh, bấm nút xanh dương "115 den"', real: 'ngay khi làn B vừa xanh, cho xe 115 qua RFID #1 ở đầu làn A' },
-  pass: { sim: { action: 'emergencyPass' },
-    wokwi: 'bấm nút xanh lá "115 qua"', real: 'cho xe 115 qua RFID #2 ở vạch dừng' },
-  violate: { sim: { action: 'car' },
-    wokwi: 'khi làn A đang đỏ, bấm nút đỏ "Xe thuong"', real: 'khi làn A đang đỏ, đẩy xe thường qua RFID #2' },
+  clear: 'lấy hết xe ra khỏi hai làn',
+  jamA: 'xếp xe che cả IR1 và IR2 ở làn A, để trống làn B',
+  clearA: 'cho xe làn A chạy hết',
+  jamBoth: 'xếp xe che cả 3 cảm biến IR và sát cảm biến siêu âm',
+  calm: 'lấy hết xe ra khỏi hai làn',
+  arrive: 'ngay khi làn B vừa xanh, cho xe 115 qua RFID #1 ở đầu làn A',
+  pass: 'cho xe 115 qua RFID #2 ở vạch dừng',
+  violate: 'khi làn A đang đỏ, đẩy xe thường qua RFID #2',
 };
 
 // Mỗi bước:  act | cmd | ui = việc cần làm (không có = chỉ quan sát)    ready = điều kiện để làm
@@ -41,7 +33,7 @@ export const SCENARIOS = [
       { when: d => d.state === 'B_GREEN', say: `Đến lượt làn B xanh ${GREEN} giây. Trọn một chu kỳ là 30 giây.` },
     ] },
 
-  { id: 'density', name: 'Làn A đông, thêm giờ xanh', goal: 'Làn nào đông hơn thì được thêm giờ xanh.', fresh: true,
+  { id: 'density', name: 'Làn A đông, thêm giờ xanh', goal: 'Làn nào đông hơn thì được thêm giờ xanh.',
     steps: [
       { act: 'jamA', when: d => d.levelA === 2 && !d.queueBCm,
         say: d => `IR1 và IR2 cùng báo có xe: hàng xe làn A dài ${cm(d.queueACm)}, làn B trống.` },
@@ -104,22 +96,12 @@ export const SCENARIOS = [
     ] },
 ];
 
-// Kịch bản có fresh, khi chạy riêng: dọn đường rồi bắt đầu từ đầu pha xanh làn A cho đỡ chờ
-const FRESH = [
-  { act: 'clear', when: d => !d.irA1 && !d.irA2 && !d.irB },
-  { cmd: 'AUTO', when: d => d.state === 'A_GREEN' && d.remaining > 9 && !d.densityBonusSec },
-];
-const LOST = {
-  virtual: 'Thiết bị giả lập không gửi dữ liệu. Kiểm tra server còn đang chạy.',
-  wokwi: 'Không nhận được dữ liệu từ Wokwi. Bấm nút Play trên Wokwi và để cửa sổ đó luôn hiện.',
-  real: 'Không nhận được dữ liệu từ mạch. Kiểm tra nguồn và WiFi.',
-};
+const LOST = 'Không nhận được dữ liệu từ mạch. Kiểm tra nguồn và WiFi.';
 
-/* mode: 'virtual' | 'wokwi' | 'real'
-   sim(gói), command(lệnh), ui(màn hình) → việc bộ chạy nhờ bên ngoài làm; change(v) → báo giao diện vẽ lại */
-export function createRunner({ mode, sim, command, ui, change, clock = Date.now }) {
-  const RETRY = 4000, FAIL = 45000, OFFLINE = 6000;
-  const auto = mode === 'virtual', results = {};
+/* command(lệnh), ui(màn hình) → việc bộ chạy nhờ bên ngoài làm; change(v) → báo giao diện vẽ lại */
+export function createRunner({ command, ui, change, clock = Date.now }) {
+  const RETRY = 4000, OFFLINE = 6000;
+  const results = {};
   let plan = [], p = 0, steps = [], n = 0, skipped = false;
   let cap = { text: '', at: 0, hold: 0 }, since = 0, readyAt = 0, actedAt = 0, pausedAt = 0;
   let last = null, lastAt = clock(), seen = [], was = {}, result, moved = false, shown = '';
@@ -135,7 +117,7 @@ export function createRunner({ mode, sim, command, ui, change, clock = Date.now 
   function open() {
     const sc = plan[p];
     // Bước 0 luôn đưa đèn về chu kỳ tự động
-    steps = [{ cmd: 'AUTO', when: inCycle }, ...(auto && p === 0 && sc.fresh ? FRESH : []), ...sc.steps];
+    steps = [{ cmd: 'AUTO', when: inCycle }, ...sc.steps];
     n = -1; advance();
     skipped = false; seen = []; was = {};
     results[sc.id] = 'run';
@@ -150,7 +132,6 @@ export function createRunner({ mode, sim, command, ui, change, clock = Date.now 
   }
   function finish() {
     plan = []; steps = []; pausedAt = 0;
-    if (auto) sim({ auto: true });
     if (last && !inCycle(last)) command('AUTO');
     if (moved) ui('demo');
     moved = false;
@@ -165,7 +146,6 @@ export function createRunner({ mode, sim, command, ui, change, clock = Date.now 
     if (now - readyAt < (step.settle || 0) || (actedAt && now - actedAt < RETRY)) return;
     actedAt = now;
     if (astray) return command('AUTO');
-    if (step.act && auto) sim(ACTIONS[step.act].sim);
     if (step.cmd) command(step.cmd);
     if (step.ui) {
       const at = [p, n].join();
@@ -185,7 +165,6 @@ export function createRunner({ mode, sim, command, ui, change, clock = Date.now 
         if (step.say) speak(typeof step.say === 'function' ? step.say(last, ctx) : step.say, step.hold);
         advance(); continue;
       }
-      if (auto && clock() - since > FAIL) { close('fail'); continue; }
       if (due()) perform(step);
       break;
     }
@@ -194,9 +173,9 @@ export function createRunner({ mode, sim, command, ui, change, clock = Date.now 
 
   function hint() {
     const step = steps[n];
-    if (offline()) return { kind: 'warn', text: LOST[mode] };
+    if (offline()) return { kind: 'warn', text: LOST };
     if (!step || !last || step.when(last, ctx)) return null;
-    if (step.act && !auto) return { kind: 'todo', act: step.act, text: ACTIONS[step.act][mode] };
+    if (step.act) return { kind: 'todo', act: step.act, text: ACTIONS[step.act] };
     if (step.wait && due() && !(step.ready && readyAt)) return { kind: 'wait', text: step.wait };
     if (step.cmd && actedAt && clock() - actedAt > 1500) return { kind: 'wait', text: `Đã gửi lệnh ${step.cmd}, chờ thiết bị thực hiện` };
     return null;
@@ -216,7 +195,6 @@ export function createRunner({ mode, sim, command, ui, change, clock = Date.now 
       plan = SCENARIOS.filter(s => ids.includes(s.id));
       p = pausedAt = 0;
       for (const s of plan) delete results[s.id];
-      if (auto) sim({ auto: false });
       open(); tick();
     },
     stop() {
@@ -236,7 +214,7 @@ export function createRunner({ mode, sim, command, ui, change, clock = Date.now 
       if (!plan.length) return;
       if (pausedAt) this.pause();
       const step = steps[n], proven = last && step?.when(last, ctx);
-      if (step && !proven && (due() || (step.act && !auto))) { skipped = true; advance(); }
+      if (step && !proven && (due() || step.act)) { skipped = true; advance(); }
       cap.hold = 0;
       tick();
     },

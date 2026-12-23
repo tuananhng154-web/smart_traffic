@@ -5,7 +5,6 @@ const fs = require('node:fs');
 const path = require('node:path');
 const mqtt = require('mqtt');
 const { openDb } = require('./db');
-const { startDevice } = require('./device');
 
 const COMMANDS = ['AUTO', 'FORCE_A', 'FORCE_B', 'NIGHT', 'EMERGENCY', 'RESET_STATS'];
 const THREE_DIR = 'node_modules/three/';
@@ -26,12 +25,11 @@ async function start(opts = {}) {
   const env = process.env;
   const cfg = {
     host: env.HOST || '127.0.0.1',
-    port: Number(env.PORT ?? 3000),
+    port: Number(env.PORT ?? 3002),
     mqttUrl: env.MQTT_URL || '',                       // để trống = dùng broker nội bộ
     mqttPort: Number(env.MQTT_PORT ?? 1883),
     base: env.MQTT_BASE_TOPIC || 'nhom02/smart_traffic_ta',
-    virtual: env.VIRTUAL_DEVICE ? env.VIRTUAL_DEVICE === '1' : !env.MQTT_URL,
-    dbFile: env.DB_FILE || path.join(__dirname, '..', 'data', 'traffic.db'),
+    dbFile: env.DB_FILE || path.join(__dirname, '..', 'data', 'mach_that.db'),
     ...opts,
   };
 
@@ -114,7 +112,7 @@ async function start(opts = {}) {
       if (req.method === 'GET') {
         switch (url.pathname) {
           case '/api/status':
-            return send(res, 200, { status: latest, online: online(), virtual: cfg.virtual, topic: cfg.base });
+            return send(res, 200, { status: latest, online: online(), topic: cfg.base });
           case '/api/history': return send(res, 200, db.history(clamp(q.get('minutes'), 15, 10080)));
           case '/api/stats': return send(res, 200, db.stats(clamp(q.get('minutes'), 15, 10080)));
           case '/api/events':
@@ -139,11 +137,6 @@ async function start(opts = {}) {
           push('log', db.addEvent({ type: 'OVERRIDE', detail: 'Web gửi lệnh: ' + cmd }));
           return send(res, 200, { ok: true });
         }
-        if (url.pathname === '/api/sim') {
-          if (!cfg.virtual) return send(res, 409, { error: 'Không chạy thiết bị ảo' });
-          bus.publish(cfg.base + '/sim', JSON.stringify(await readJson(req)));
-          return send(res, 200, { ok: true });
-        }
       }
       send(res, 404, { error: 'Không tìm thấy' });
     } catch (err) {
@@ -153,12 +146,9 @@ async function start(opts = {}) {
   });
   await new Promise((ok, fail) => server.once('error', fail).listen(cfg.port, cfg.host, ok));
 
-  const device = cfg.virtual ? startDevice({ url: cfg.mqttUrl, base: cfg.base }) : null;
-
   return {
     cfg, port: server.address().port,
     async stop() {
-      device?.stop();
       clearInterval(purgeTimer);
       bus.end(true);
       for (const res of clients) res.end();
@@ -177,6 +167,6 @@ if (require.main === module) {
     // In đúng địa chỉ đang nghe: "localhost" có thể dẫn tới ứng dụng khác dùng cùng cổng qua IPv6
     console.log(`Dashboard : http://${cfg.host === '0.0.0.0' ? 'localhost' : cfg.host}:${port}`);
     console.log(`MQTT      : ${cfg.mqttUrl}  topic ${cfg.base}/*`);
-    console.log(`Thiết bị  : ${cfg.virtual ? 'ESP32 ảo (giả lập)' : 'chờ ESP32 thật / Wokwi'}`);
+    console.log(`Thiết bị  : chờ ESP32 thật`);
   }).catch(err => { console.error(err.message); process.exit(1); });
 }

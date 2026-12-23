@@ -58,8 +58,7 @@ flowchart LR
 | FR7 | Giám sát thời gian thực | `server/server.js`, `public/` |
 | FR8 | Biểu đồ, thống kê, tìm kiếm, xuất CSV | REST API, `public/` |
 | FR9 | Điều khiển từ xa 6 lệnh | `POST /api/command` |
-| FR10 | Triển khai giả lập không cần phần cứng | `server/device.js` |
-| FR11 | Trình diễn 7 kịch bản có thuyết minh, xác nhận bằng dữ liệu thiết bị | `public/demo.js` |
+| FR10 | Trình diễn 7 kịch bản có thuyết minh, xác nhận bằng dữ liệu mạch thật | `public/demo.js` |
 
 Đặc tả chi tiết luật giao thông: [REQUIREMENTS.md](REQUIREMENTS.md).
 
@@ -71,7 +70,7 @@ flowchart LR
 | NFR2 | Web cập nhật gần thời gian thực | MQTT → SSE, không hỏi vòng |
 | NFR3 | An toàn đầu vào | Danh sách lệnh cho phép, giới hạn kích thước gói, chèn bằng `textContent`, câu lệnh SQL có tham số |
 | NFR4 | Hạn chế truy cập | Server và broker chỉ nghe `127.0.0.1` khi chạy trực tiếp |
-| NFR5 | Dễ triển khai | Một lệnh `npm start` hoặc `docker compose up` |
+| NFR5 | Dễ triển khai | Một lệnh `npm run real` hoặc `scripts/2_mo_web_mach_that.bat` |
 
 ### 2.4. Đặc tả ca sử dụng chính
 
@@ -149,8 +148,6 @@ sequenceDiagram
 flowchart LR
   subgraph P[Lớp cảm nhận]
     HW[ESP32-C3 + IR, HC-SR04, RFID]
-    WK[Wokwi]
-    VD[Thiết bị ảo device.js]
   end
   subgraph N[Lớp mạng]
     BR{{MQTT Broker}}
@@ -159,15 +156,13 @@ flowchart LR
     SV[server.js] --- DB[(SQLite)]
     UI[Web Dashboard]
   end
-  HW & WK & VD <--> BR <--> SV
+  HW <--> BR <--> SV
   SV <-->|REST + SSE| UI
 ```
 
 | Chế độ triển khai | Nguồn dữ liệu | Broker | Cách chạy |
 |---|---|---|---|
-| Giả lập (mặc định) | `device.js` | Nội bộ (aedes) | `npm start` |
-| Wokwi | Mạch mô phỏng | `broker.hivemq.com` | `npm run wokwi` |
-| Phần cứng thật | ESP32-C3 | `broker.hivemq.com` hoặc broker riêng | `npm run real` |
+| Phần cứng thật | ESP32-C3 | `broker.hivemq.com` hoặc broker riêng | `npm run real` (cổng `3002`) |
 
 **Lý do chọn công nghệ:** MQTT nhẹ và đã có trong firmware; SQLite không cần cài máy chủ; SSE đủ cho luồng đẩy một chiều và tự kết nối lại; giao diện HTML/CSS/JS thuần nên không cần bước build; Three.js dựng 3D và được phục vụ tại chỗ nên chạy được khi không có mạng.
 
@@ -177,8 +172,6 @@ flowchart LR
 
 | Tệp | Trách nhiệm |
 |---|---|
-| `dashboard/simulator.js` | Máy trạng thái đèn viết bằng JavaScript |
-| `webapp/server/device.js` | Sinh giao thông ngẫu nhiên, nhận điều chỉnh tay, giao tiếp MQTT |
 | `webapp/server/server.js` | Thu nhận MQTT, REST, SSE, phục vụ web |
 | `webapp/server/db.js` | Lược đồ, ghi, truy vấn, dọn dữ liệu cũ |
 | `webapp/public/app.js` | Ba màn hình: Giám sát, Demo, Lịch sử |
@@ -192,7 +185,6 @@ flowchart LR
 | `/status` | Thiết bị → server | JSON: pha đèn, 3 IR, khoảng cách, hàng xe, bộ đếm |
 | `/event` | Thiết bị → server | JSON: `type`, `detail`, `plate`, `uid`, `lane` |
 | `/cmd` | Server → thiết bị | `AUTO`, `FORCE_A`, `FORCE_B`, `NIGHT`, `EMERGENCY`, `RESET_STATS` |
-| `/sim` | Server → thiết bị ảo | JSON đặt giá trị cảm biến giả (mạch thật không dùng) |
 
 ### 5.3. REST API
 
@@ -205,7 +197,6 @@ flowchart LR
 | GET | `/api/export/events.csv`, `telemetry.csv` | Xuất dữ liệu (tối đa 5000 dòng) |
 | GET | `/api/stream` | Luồng SSE: `status` (đang hoạt động), `snapshot` (trạng thái cuối, thiết bị đang tắt), `log` (sự kiện) |
 | POST | `/api/command` | `{ "cmd": "NIGHT" }` |
-| POST | `/api/sim` | `{ "irA1": true, "auto": false }` |
 
 ### 5.4. Cơ sở dữ liệu
 
@@ -242,7 +233,7 @@ Hai bảng độc lập, liên hệ với nhau qua mốc thời gian. Một mẫ
 
 | Màn hình | Thành phần |
 |---|---|
-| Giám sát | Ngã tư 3D, pha đèn, chế độ điều khiển, giả lập, hàng xe hai làn, mật độ, vi phạm, xe ưu tiên, hoạt động gần đây |
+| Giám sát | Ngã tư 3D, pha đèn, chế độ điều khiển, hàng xe hai làn, mật độ, vi phạm, xe ưu tiên, hoạt động gần đây |
 | Demo | Ngã tư 3D, pha đèn, danh sách kịch bản, thanh thuyết minh |
 | Lịch sử | Biểu đồ hàng xe theo khoảng thời gian, nhật ký sự kiện (lọc, tìm kiếm), xuất CSV |
 
@@ -256,16 +247,10 @@ Mỗi kịch bản là một dãy bước. Một bước gồm việc cần làm
 flowchart TD
   N[Bước tiếp theo] --> E{Dữ liệu đã có bằng chứng?}
   E -- Có --> S[Hiện câu thuyết minh, chờ đủ thời gian đọc] --> N
-  E -- Chưa --> L{Nguồn dữ liệu}
-  L -- Thiết bị giả lập --> A[Web gửi giá trị cảm biến, gửi lại sau 4 giây]
-  L -- Wokwi, mạch thật --> H[Web hiện hướng dẫn cho người thao tác]
-  A --> T{Quá 45 giây?}
-  T -- Chưa --> E
-  T -- Rồi --> F[Ghi Chưa đạt, sang kịch bản sau]
-  H --> E
+  E -- Chưa --> H[Web hiện hướng dẫn cho người thao tác trên sa bàn] --> E
 ```
 
-Nhờ vậy cùng một kịch bản dùng được cho cả ba nguồn dữ liệu, và web không thuyết minh điều chưa xảy ra. Kịch bản trình bày: [DEMO_SCRIPT.md](../quay-video/DEMO_SCRIPT.md).
+Nhờ vậy web không thuyết minh điều chưa xảy ra.
 
 ## 6. Cài đặt và triển khai
 
@@ -274,56 +259,35 @@ Yêu cầu: Node.js 24 trở lên.
 ```powershell
 cd webapp
 npm.cmd install
-npm.cmd start      # http://127.0.0.1:3000
-```
-
-Bằng Docker (từ thư mục gốc dự án): `docker compose up --build`.
-
-Nhận dữ liệu từ Wokwi hoặc mạch thật (trong thư mục `webapp`):
-
-```powershell
-npm.cmd run wokwi  # http://127.0.0.1:3001, cấu hình trong wokwi.env
 npm.cmd run real   # http://127.0.0.1:3002, cấu hình trong mach_that.env
 ```
 
-Mỗi lệnh dùng cổng web và cơ sở dữ liệu riêng nên cả ba chạy song song được.
-
 | Biến môi trường | Mặc định | Ý nghĩa |
 |---|---|---|
-| `PORT` | 3000 | Cổng web |
+| `PORT` | 3002 | Cổng web |
 | `HOST` | 127.0.0.1 | Địa chỉ lắng nghe |
 | `MQTT_URL` | (trống) | Broker ngoài; trống thì dùng broker nội bộ |
 | `MQTT_PORT` | 1883 | Cổng broker nội bộ |
 | `MQTT_BASE_TOPIC` | `nhom02/smart_traffic_ta` | Topic gốc |
-| `VIRTUAL_DEVICE` | tự động | `1` bật, `0` tắt thiết bị ảo |
-| `DB_FILE` | `webapp/data/traffic.db` | Tệp cơ sở dữ liệu |
+| `DB_FILE` | `webapp/data/mach_that.db` | Tệp cơ sở dữ liệu |
 
 ## 7. Kiểm thử
 
-`npm test` chạy kiểm thử đầu-cuối qua đủ chuỗi thiết bị ảo → MQTT → server → SQLite → REST.
+`npm test` chạy kiểm thử đầu-cuối server mạch thật: MQTT (giả lập gói từ ESP32) → server → SQLite → REST/SSE/CSV.
 
 | # | Trường hợp | Kết quả mong đợi | Kết quả |
 |---|---|---|---|
-| T1 | Thiết bị ảo khởi động | Online, có dữ liệu lịch sử | Đạt |
-| T2 | Bật IR1 làn A | Hàng xe A = 22 cm | Đạt |
-| T3 | Lệnh `NIGHT` | Trạng thái `NIGHT_BLINK`, lưu sự kiện | Đạt |
-| T4 | Lệnh không hợp lệ | HTTP 400 | Đạt |
-| T5 | Sai `Content-Type` | HTTP 400 | Đạt |
-| T6 | Xuất CSV | Có tiêu đề cột | Đạt |
-| T7 | `AUTO` khi làn B đang xanh | Qua đủ 3 s vàng rồi mới xanh A | Đạt |
-| T8 | 7 kịch bản demo, bắt đầu ở nhiều pha và chế độ khác nhau | Mọi kịch bản đạt, câu thuyết minh khớp trạng thái đèn | Đạt |
-| T9 | Demo có người thao tác nhanh, chậm, quên hoặc bỏ qua bước | Không kẹt, không thuyết minh điều chưa xảy ra | Đạt |
-| T10 | Broker ngoài, thiết bị đã tắt rồi bật lại | Báo mất kết nối, sau đó hoạt động lại; lệnh tới được thiết bị | Đạt |
-| T11 | Mất kết nối hoặc máy tính ngủ giữa lúc demo | Chạy tiếp khi có dữ liệu lại, không ghi "Chưa đạt" oan | Đạt |
-
-Đã nhận được trạng thái từ mạch Wokwi qua `broker.hivemq.com`. Chưa kiểm thử: chạy trọn kịch bản trên wokwi.com, build Docker và mạch thật.
+| T1 | Gói retained cũ trước khi có gói live | Sự kiện SSE là `snapshot`, `online = false` | Đạt |
+| T2 | Gói live `IR1=1` (`19 cm`), `IR1+IR2` (`26.5 cm`), `B=30 cm` | `online = true`, lưu đúng `queueACm/queueBCm` | Đạt |
+| T3 | Sự kiện `VIOLATION` và lệnh `NIGHT` | Lưu sự kiện, chuyển lệnh tới broker | Đạt |
+| T4 | Lệnh không hợp lệ / sai `Content-Type` / `/api/sim` | HTTP 400 / 400 / 404 | Đạt |
+| T5 | Xuất CSV (`events.csv`, `telemetry.csv`) | Có tiêu đề cột | Đạt |
 
 ## 8. Đánh giá và hướng phát triển
 
 **Hạn chế**
 - Chưa có đăng nhập và phân quyền; không nên mở server ra Internet.
 - Broker công cộng không xác thực: ai biết topic đều gửi được lệnh hoặc dữ liệu giả.
-- Luật đèn tồn tại ở hai nơi (firmware C++ và `simulator.js`), phải sửa đồng thời.
 - Biển số lấy từ bảng ánh xạ thẻ RFID, chưa nhận dạng bằng hình ảnh.
 
 **Hướng phát triển:** đăng nhập và phân quyền; broker riêng có TLS; nhận dạng biển số bằng camera; phối hợp nhiều ngã tư.

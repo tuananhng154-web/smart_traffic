@@ -1,7 +1,7 @@
 # HƯỚNG DẪN ĐẤU NỐI PHẦN CỨNG — 2x RFID + 3x IR + 1x HC-SR04 + 3x 74HC595N
 
 * **Vi điều khiển:** ESP32-C3-DevKitM-1 Dual USB *(cắm cáp vào cổng **`COM`**!)*
-* **Sa bàn thực tế:** `50 × 50 cm` *(ngã tư `15 × 15 cm`, đường dẫn đo `L = 35 cm`)*
+* **Vùng đo thực tế:** `L = 30 cm` (`IR #1` @ `15 cm`, `IR #2` @ `23 cm`, `HC-SR04` Làn B @ `30 cm`)
 * **Tổng số chân dùng:** Đúng **11/11 chân GPIO sạch**, không đụng `COM (20/21)`, `BOOT (9)`, `RGB (8)`!
 
 ---
@@ -11,8 +11,8 @@
 | Chân ESP32-C3 | Header | Kết nối tới | Nguồn cảm biến |
 | :---: | :---: | :--- | :---: |
 | **IO0** | J1-9 | **`IR #1` (`OUT`)** — Mật độ Làn A (cách vạch dừng **`15 cm`**) | `3V3` & `GND` |
-| **IO1** | J1-10 | **`IR #2` (`OUT`)** — Mật độ Làn A (cách vạch dừng **`29 cm`**) | `3V3` & `GND` |
-| **IO2** | J1-4 | **`HC-SR04` (`TRIG`)** — Siêu âm cuối đường Làn B (cách vạch dừng **`35 cm`**) | **`3V3`** *(bản chip 2020)* & `GND` |
+| **IO1** | J1-10 | **`IR #2` (`OUT`)** — Mật độ Làn A (cách đèn **`23 cm`**) | `3V3` & `GND` |
+| **IO2** | J1-4 | **`HC-SR04` (`TRIG`)** — Siêu âm cuối đường Làn B (cách đèn **`30 cm`**) | **`3V3`** *(bản chip 2020)* & `GND` |
 | **IO3** | J1-5 | **`IR #3` (`OUT`)** — Xác nhận có xe dừng tại vạch dừng Làn B | `3V3` & `GND` |
 | **IO4** | J3-11 | **Chung SPI SCK:** `RC522 #1 SCK` + `RC522 #2 SCK` + **chân 11 (`SH_CP`) của cả 3 IC 74HC595** | — |
 | **IO5** | J3-10 | **Chung SPI MISO:** `RC522 #1 MISO` + `RC522 #2 MISO` | — |

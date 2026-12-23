@@ -4,8 +4,7 @@
   "private": true,
   "description": "Server + dashboard cho hệ thống đèn giao thông IoT",
   "scripts": {
-    "start": "node server/server.js",
-    "wokwi": "node --env-file=wokwi.env server/server.js",
+    "start": "node --env-file=mach_that.env server/server.js",
     "real": "node --env-file=mach_that.env server/server.js",
     "test": "node server/test.js"
   },

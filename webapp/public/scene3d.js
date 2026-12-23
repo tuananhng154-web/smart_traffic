@@ -1,5 +1,5 @@
 // NGÃ TƯ 3D: dựng sa bàn và di chuyển xe theo dữ liệu cảm biến.
-// Tỉ lệ: 1 cm sa bàn = 0.5 đơn vị (làn đo 35 cm = 17.5 đơn vị).
+// Tỉ lệ: 1 cm sa bàn = 0.5 đơn vị (làn đo 30 cm = 15 đơn vị).
 import * as THREE from 'three';
 import { OrbitControls } from '/vendor/OrbitControls.js';
 import { RoundedBoxGeometry } from '/vendor/RoundedBoxGeometry.js';
@@ -174,8 +174,8 @@ export function createScene(host) {
     return on => { head.emissiveIntensity = on ? 1.3 : 0; ray.color.set(on ? 0xffc22e : 0x5f8fe0); ray.opacity = on ? 0.95 : 0.35; };
   }
   const sensors = {
-    irA1: sensor('A', 7.5, 'IR1'), irA2: sensor('A', 14.5, 'IR2'),
-    irB: sensor('B', 3.3, 'IR3'), us: sensor('B', 17.5, 'Siêu âm'),
+    irA1: sensor('A', 7.5, 'IR1'), irA2: sensor('A', 11.5, 'IR2'),
+    irB: sensor('B', 3.3, 'IR3'), us: sensor('B', 15.0, 'Siêu âm'),
   };
 
   // ---------- Xe ----------
@@ -292,7 +292,7 @@ export function createScene(host) {
         setLightB(d.bRed, d.bYellow, d.bGreen, d.dispB ?? -2);
       }
       sensors.irA1(d.irA1); sensors.irA2(d.irA2); sensors.irB(d.irB);
-      sensors.us(Number(d.usDistBCm) <= 35);
+      sensors.us(Number(d.usDistBCm) <= 30);
     },
     // Xe vượt đèn đỏ: tô đỏ, gắn biển số, chạy thẳng qua ngã tư
     violation(plate) {

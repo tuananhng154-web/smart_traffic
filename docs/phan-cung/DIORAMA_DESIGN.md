@@ -7,7 +7,9 @@
 
 ## 1. Tại sao bố cục 1/4 ngã tư (`50 × 50 cm`) là thiết kế tối ưu nhất?
 
-* **Độ dài đường chờ tối đa (`35 cm` mỗi nhánh):** Xếp thoải mái **3–4 chiếc ô tô đồ chơi** nối đuôi nhau trên cả Làn A và Làn B — khớp chính xác từng centimet với firmware (`LANE_LENGTH_CM = 35`, `IR #1 = 15 cm`, `IR #2 = 29 cm`).
+> **Cập nhật 23/12/2026:** vị trí lắp cảm biến thực tế đã chỉnh về **`IR #1 = 15 cm`**, **`IR #2 = 23 cm`**, **`HC-SR04 Làn B = 30 cm`** (bản vẽ cắt bìa bên dưới là thiết kế gốc `35 cm`).
+
+* **Độ dài đường chờ tối đa (`35 cm` mỗi nhánh):** Xếp thoải mái **3–4 chiếc ô tô đồ chơi** nối đuôi nhau trên cả Làn A và Làn B. Vị trí cảm biến hiện khớp với firmware (`LANE_LENGTH_CM = 30`, `IR #1 = 15 cm`, `IR #2 = 23 cm`).
 * **Góc vỉa hè trung tâm cực rộng (`35 × 35 cm`):** Toàn bộ **3 mắt IR**, **2 trụ đèn + 2 LED 7 thanh** đều bám sát 2 cạnh trong của góc này → đi dây ngắn tối đa, **giấu sạch 100% mạch điện** ngay trong gầm rỗng `7 cm` bên dưới!
 * **Góc nhìn demo trực diện 100%:** Đặt ô Ngã tư `15 × 15 cm` ở góc **TRÊN-PHẢI**, người xem/giảng viên đứng ở phía trước nhìn thấy trọn vẹn cả 2 nhánh đường, 2 trụ đèn, 2 LED 7 thanh, vạch dừng và toàn bộ cảm biến mà không có vật nào che khuất.
 
@@ -54,9 +56,9 @@ Y=50└────────────────────────�
 | **`RFID #1` (`IO7`)** — Xe ưu tiên | `(5 cm, 7.5 cm)` | `30 cm` *(đầu Làn A)* | Dán ngửa áp sát **mặt dưới** bìa lòng đường Làn A (chỉ 1 lớp carton mỏng `2–3 mm`) |
 | **`RFID #2` (`IO18`)** — Phạt nguội / Qua ngã tư | `(38 cm, 7.5 cm)` | **Sau vạch dừng A `3 cm`** | Dán ngửa áp sát **mặt dưới** bìa (bên trong ô Ngã tư, sát sau vạch dừng `X=35`) |
 | **`IR #1` (`IO0`)** — Làn A Mức 1 | `(20 cm, 15 cm)` | **`15 cm`** *(khớp code!)* | Gắn mép vỉa hè cao `2 cm`, chĩa vuông góc lên Làn A (`Y=15 → 0`) |
-| **`IR #2` (`IO1`)** — Làn A Mức 2 | `(6 cm, 15 cm)` | **`29 cm`** *(khớp code!)* | Gắn mép vỉa hè cao `2 cm`, chĩa vuông góc lên Làn A (`Y=15 → 0`) |
+| **`IR #2` (`IO1`)** — Làn A Mức 2 | `(12 cm, 15 cm)` | **`23 cm`** *(khớp code!)* | Gắn mép vỉa hè cao `2 cm`, chĩa vuông góc lên Làn A (`Y=15 → 0`) |
 | **`IR #3` (`IO3`)** — Xác nhận dừng Làn B | `(35 cm, 18 cm)` | **`3 cm`** *(sát vạch dừng B)* | Gắn mép vỉa hè cao `2 cm`, chĩa vuông góc sang Làn B (`X=35 → 50`) |
-| **`HC-SR04` (`IO2/IO19`)** — Đo cm Làn B | `(42.5 cm, 50 cm)` | **`35 cm`** *(khớp code!)* | Gắn cuối Làn B cao `2–2.5 cm`, 2 mắt tròn chĩa thẳng dọc tim đường lên `Y=15` |
+| **`HC-SR04` (`IO2/IO19`)** — Đo cm Làn B | `(42.5 cm, 45 cm)` | **`30 cm`** *(khớp code!)* | Gắn cuối Làn B cao `2–2.5 cm`, 2 mắt tròn chĩa thẳng dọc tim đường lên `Y=15` |
 | **Trụ đèn A + LED 7 thanh A (`IC2`)** | `(33 cm, 17 cm)` | Sát góc giao | Cột cao `11–12 cm`, quay chéo `30°` về phía Làn A & người xem |
 | **Trụ đèn B + LED 7 thanh B (`IC3`)** | `(33 cm, 22 cm)` | Cách Trụ A `5 cm` | Cột cao `11–12 cm`, quay chéo `30°` về phía Làn B & người xem |
 

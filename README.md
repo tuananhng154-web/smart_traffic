@@ -4,7 +4,7 @@
 
 [![MCU](https://img.shields.io/badge/MCU-ESP32--C3%20Dual%20USB-blue)](docs/phan-cung/HARDWARE_GUIDE.md)
 [![Framework](https://img.shields.io/badge/Build-PlatformIO%20(Arduino)-orange)](platformio.ini)
-[![Protocol](https://img.shields.io/badge/IoT-MQTT%20%2F%20WebSocket-brightgreen)](dashboard/index.html)
+[![Protocol](https://img.shields.io/badge/IoT-MQTT%20%2F%20SSE-brightgreen)](webapp/public/index.html)
 [![Architecture](https://img.shields.io/badge/Architecture-Edge%20%E2%80%93%20Cloud%20Non--Blocking-purple)](firmware/smart_traffic_esp32c3/smart_traffic_esp32c3.cpp)
 
 ---
@@ -30,7 +30,7 @@
 
 ## 1. Giới thiệu
 
-**Đề bài / Mục tiêu sản phẩm:** Nghiên cứu, thiết kế và chế tạo hoàn chỉnh mô hình hệ thống điều khiển đèn giao thông ngã tư thông minh ứng dụng công nghệ IoT trên sa bàn thực tế (`50 × 50 cm`, bố cục 1/4 ngã tư, mỗi nhánh đường dài `35 cm`), giải quyết đồng thời 4 bài toán thực tế:
+**Đề bài / Mục tiêu sản phẩm:** Nghiên cứu, thiết kế và chế tạo hoàn chỉnh mô hình hệ thống điều khiển đèn giao thông ngã tư thông minh ứng dụng công nghệ IoT trên sa bàn thực tế (chiều dài vùng đo cảm biến `L = 30 cm`), giải quyết đồng thời 4 bài toán thực tế:
 1. Điều phối chu kỳ đèn tín hiệu an toàn, trực quan (đếm ngược chỉ sáng khi `≤ 8s`).
 2. Tự động co giãn đèn xanh theo mật độ phương tiện thực tế giữa 2 làn và chống bỏ đói khi cả 2 làn cùng ùn tắc.
 3. Mở hành lang luồng xanh đón trước cho xe ưu tiên (`115`) để xả sạch hàng xe dân đứng chắn phía trước.
@@ -43,13 +43,13 @@
 
 **Sản phẩm đạt được:**
 1. **Chu kỳ chuẩn `15s` đối xứng (`12s` Xanh + `3s` Vàng = `15s` Đỏ):** 2 LED 7 thanh `5161AS` tại 2 trụ đèn chỉ bật đếm ngược `8 → 1` giây cuối (`> 8s` tự tắt giống đèn giao thông thực tế).
-2. **Thích ứng mật độ 2 làn (`+0s` đến `+6s`) & Chống bỏ đói:** Chốt thời lượng ngay đầu pha Xanh + cộng bù Top-up khi còn `> 8s` + khóa cứng khi `≤ 8s` để không giật LED; phát cảnh báo `CONGESTION_BOTH` và chạy cân bằng `12s/12s` khi cả 2 làn cùng ùn tắc nặng (`≥ 29 cm`).
+2. **Thích ứng mật độ 2 làn (`+0s` đến `+6s`) & Chống bỏ đói:** Chốt thời lượng ngay đầu pha Xanh + cộng bù Top-up khi còn `> 8s` + khóa cứng khi `≤ 8s` để không giật LED; phát cảnh báo `CONGESTION_BOTH` và chạy cân bằng `12s/12s` khi cả 2 làn cùng ùn tắc nặng (`≥ 23 cm`).
 3. **Phạt nguội vượt đèn đỏ định danh biển số (`RFID #2`, không dùng còi):** Bỏ qua đèn Xanh, đèn Vàng (`3s`) và `0,5s` đầu chuyển Đỏ; bắt ngay lập tức 2 xe khác UID, cooldown `1s` cùng UID, miễn phạt xe `115`, tự động lưu biên bản vào `LocalStorage` và xuất báo cáo Excel `.CSV`.
 4. **Xe ưu tiên `115` thông minh (`RFID #1 → RFID #2`, còi nhịp `250ms/250ms`):** Kêu còi liên tục từ lúc `RFID #1` phát hiện xe đến cho tới khi `RFID #2` xác nhận đã qua ngã tư; chủ động rút Đỏ `> 8s` về đúng `8s` để xả hàng xe dân; nếu đang Xanh `< 8s` thì dừng đếm giây giữ Xanh và đếm lại từ `3s` đối xứng 2 làn sau khi xe đi qua.
 5. **Web Dashboard giám sát & cưỡng chế từ xa (Manual Override):** Hiển thị realtime 2 trụ đèn, số giây trên 2 LED 7 thanh, độ dài hàng xe `cm` của 2 làn, bảng phạt nguội tìm kiếm theo biển số/UID, nút cưỡng chế `AUTO / FORCE_A / FORCE_B` *(có pha Vàng đệm 2s an toàn)* / `NIGHT / EMERGENCY`.
 
 * **Tài liệu đặc tả yêu cầu (Chức năng & Phi chức năng):** Xem chi tiết tại **[docs/thiet-ke/REQUIREMENTS.md](docs/thiet-ke/REQUIREMENTS.md)**.
-* **Web dashboard 3D & server lưu lịch sử:** mô tả chức năng tại **[docs/thiet-ke/FEATURES.md](docs/thiet-ke/FEATURES.md)**, thiết kế tại **[docs/thiet-ke/SYSTEM_DESIGN.md](docs/thiet-ke/SYSTEM_DESIGN.md)**, kịch bản demo tại **[docs/quay-video/DEMO_SCRIPT.md](docs/quay-video/DEMO_SCRIPT.md)**.
+* **Web dashboard 3D & server lưu lịch sử:** mô tả chức năng tại **[docs/thiet-ke/FEATURES.md](docs/thiet-ke/FEATURES.md)**, thiết kế tại **[docs/thiet-ke/SYSTEM_DESIGN.md](docs/thiet-ke/SYSTEM_DESIGN.md)**.
 * **Ảnh chụp minh họa:** *(Cập nhật ảnh thực tế vào `docs/images/` sau khi hoàn thiện sa bàn)*
   <!-- ![Sa bàn tổng quan](docs/images/hardware_overview.jpg) -->
 * **Video demo:** *(Upload video `.mp4` lên mục GitHub Releases và dán link tại đây)*
@@ -82,8 +82,8 @@
 | --: | :--- | :-: | :--- | :--- |
 | 1 | **ESP32-C3-DevKitM-1 Dual USB** | 1 | Cắm cáp cổng **`COM`** | Vi điều khiển trung tâm xử lý tại biên & kết nối WiFi/MQTT |
 | 2 | **Module RFID RC522 + 4 thẻ từ** | 2 | `13.56 MHz`, `3V3`, SPI | `RFID #1`: nhận diện xe ưu tiên `115` • `RFID #2`: phạt nguội & xác nhận xe `115` qua ngã tư |
-| 3 | **Cảm biến hồng ngoại IR** | 3 | Active LOW, `3V3` | `IR #1 (15cm)` & `IR #2 (29cm)` đo mật độ Làn A • `IR #3` xác nhận xe dừng vạch Làn B |
-| 4 | **Cảm biến siêu âm HC-SR04** | 1 | Bản `2020` (`3–5.5V`), `3V3` | Đặt cuối đường Làn B (`35 cm`) đo chính xác độ dài hàng xe chờ (`cm`) |
+| 3 | **Cảm biến hồng ngoại IR** | 3 | Active LOW, `3V3` | `IR #1 (15cm)` & `IR #2 (23cm)` đo mật độ Làn A • `IR #3` xác nhận xe dừng vạch Làn B |
+| 4 | **Cảm biến siêu âm HC-SR04** | 1 | Bản `2020` (`3–5.5V`), `3V3` | Đặt cuối đường Làn B (`30 cm`) đo chính xác độ dài hàng xe chờ (`cm`) |
 | 5 | **IC dịch thanh ghi `74HC595N`** | 3 | DIP-16 nối tầng SPI, `3V3` | Mở rộng 3 chân SPI thành 24 ngõ ra điều khiển 6 đèn, 2 LED 7 thanh và còi |
 | 6 | **Module đèn giao thông 3 màu** | 2 | 4 chân (`GND, R, Y, G`), âm chung | Hiển thị đèn Đỏ – Vàng – Xanh cho Trụ Làn A & Trụ Làn B |
 | 7 | **LED 7 thanh `5161AS` (0.56")** | 2 | 1 chữ số, âm chung | Hiển thị đếm ngược độc lập (`≤ 8s`) trên từng trụ đèn Làn A & Làn B |
@@ -104,8 +104,8 @@
 | Chân ESP32-C3 | Header | Ngoại vi kết nối | Nguồn | Vai trò |
 | :---: | :---: | :--- | :---: | :--- |
 | **`IO0`** | J1-9 | `IR #1 (OUT)` | `3V3` | Cảm biến mật độ Làn A (cách vạch dừng `15 cm`) |
-| **`IO1`** | J1-10 | `IR #2 (OUT)` | `3V3` | Cảm biến mật độ Làn A (cách vạch dừng `29 cm`) |
-| **`IO2`** | J1-4 | `HC-SR04 (TRIG)` | `3V3` | Phát xung đo khoảng cách cuối Làn B (`35 cm`) |
+| **`IO1`** | J1-10 | `IR #2 (OUT)` | `3V3` | Cảm biến mật độ Làn A (cách đèn `23 cm`) |
+| **`IO2`** | J1-4 | `HC-SR04 (TRIG)` | `3V3` | Phát xung đo khoảng cách cuối Làn B (`30 cm`) |
 | **`IO3`** | J1-5 | `IR #3 (OUT)` | `3V3` | Xác nhận có xe dừng tại vạch dừng Làn B |
 | **`IO4`** | J3-11 | `SPI SCK` chung | — | `RC522 #1/#2 SCK` + chân `11 (SH_CP)` của cả 3 IC `74HC595` |
 | **`IO5`** | J3-10 | `SPI MISO` chung | — | `RC522 #1/#2 MISO` |
@@ -138,7 +138,7 @@
 | :--- | :--- | :--- |
 | **Firmware `smart_traffic_esp32c3.cpp`** | ESP32-C3 | Vòng lặp non-blocking (`millis()`), FSM 9 trạng thái, SPI multiplexing, MQTT Client |
 | **MQTT Broker (`broker.hivemq.com`)** | Cloud | Trung gian định tuyến tin nhắn thời gian thực (`TCP :1883` ↔ `WSS :8884`) |
-| **Web Dashboard (`dashboard/index.html`)** | Trình duyệt | Giao diện giám sát trực quan, lọc nhật ký, lưu trữ `LocalStorage`, xuất Excel `.CSV` |
+| **Web Dashboard (`webapp/`)** | Máy tính / Trình duyệt | Server Node.js + SQLite + giao diện 3D giám sát thời gian thực, lọc nhật ký, xuất Excel `.CSV` |
 
 ### Luồng giao tiếp Edge – Cloud (Mermaid Sequence Diagram)
 
@@ -189,15 +189,15 @@ flowchart LR
 
 ```mermaid
 flowchart TD
-    S["Quét cảm biến mỗi 150ms"] --> LA["Làn A (2x IR: 15cm, 29cm)"]
-    S --> LB["Làn B (IR #3 vạch dừng + HC-SR04 @ 35cm)"]
+    S["Quét cảm biến mỗi 150ms"] --> LA["Làn A (2x IR: 15cm, 23cm)"]
+    S --> LB["Làn B (IR #3 vạch dừng + HC-SR04 @ 30cm)"]
 
     LA --> LA0["IR1=0 (kể cả IR2=1) -> Q_A = 0 cm"]
-    LA --> LA1["IR1=1, IR2=0 (giữa 2 IR) -> Q_A = 22 cm"]
-    LA --> LA2["IR1=1, IR2=1 (tắc dài) -> Q_A = 32 cm"]
+    LA --> LA1["IR1=1, IR2=0 (giữa 2 IR) -> Q_A = 19 cm"]
+    LA --> LA2["IR1=1, IR2=1 (tắc dài) -> Q_A = 26.5 cm"]
 
     LB --> LB0["IR3=0 -> Ép Q_B = 0 cm (chống nhiễu US)"]
-    LB --> LB1["IR3=1 -> Q_B = clamp(35 - median3, 6, 35) cm"]
+    LB --> LB1["IR3=1 -> Q_B = clamp(30 - median3, 6, 30) cm"]
 
     LA0 --> CMP{"So sánh dQ = Q_mình - Q_đối_diện"}
     LA1 --> CMP
@@ -205,7 +205,7 @@ flowchart TD
     LB0 --> CMP
     LB1 --> CMP
 
-    CMP -->|"Cả 2 ≥ 29 cm"| BOTH["Chạy cân bằng 12s/12s + Gửi cảnh báo CONGESTION_BOTH"]
+    CMP -->|"Cả 2 ≥ 23 cm"| BOTH["Chạy cân bằng 12s/12s + Gửi cảnh báo CONGESTION_BOTH"]
     CMP -->|"dQ < 5 cm (vùng chết)"| Z["+0s (Chu kỳ chuẩn 12s)"]
     CMP -->|"dQ ≥ 5 cm"| ADD["bonus = min(6, floor(dQ / 5))s (Pre-Green + Top-up >8s, khóa ≤8s)"]
 ```
@@ -215,12 +215,12 @@ flowchart TD
 | Cả 2 làn thông thoáng | `0 cm` | `0 cm` | `0` | `12s` | `12s` | Chu kỳ chuẩn `15s` |
 | Làn A 1 xe lẻ qua `IR #2` (`IR1=0, IR2=1`) | `0 cm` | `0 cm` | `0` | `12s` | `12s` | Bỏ qua xe lẻ |
 | Làn B vắng vạch (`IR3=0`), có vật cản siêu âm | `0 cm` | `0 cm` | `0` | `12s` | `12s` | Chống nhiễu `HC-SR04` |
-| Làn A **nằm giữa 2 IR**, B trống | **`22 cm`** | `0 cm` | `+22 cm` | **`16s` (+4s)** | `12s` | Ước lượng trung điểm |
-| Làn A **tắc dài (`IR1+IR2`)**, B trống | **`32 cm`** | `0 cm` | `+32 cm` | **`18s` (+6s)** | `12s` | Mức cộng tối đa |
-| Làn A trống, B xếp hàng `20 cm` (`d = 15 cm`) | `0 cm` | **`20 cm`** | `-20 cm` | `12s` | **`16s` (+4s)** | Đo `cm` liên tục |
-| Hai làn đông ngang nhau (`22 cm` vs `20 cm`) | `22 cm` | `20 cm` | `+2 cm` | **`12s`** | **`12s`** | Vùng chết `< 5 cm` |
-| Làn A tắc dài (`32 cm`) vs B đông vừa (`21 cm`) | `32 cm` | `21 cm` | `+11 cm` | **`14s` (+2s)** | `12s` | Ưu tiên làn dài hơn |
-| **Cả 2 làn cùng ùn tắc nặng (`≥ 29 cm`)** | **`32 cm`** | **`≥ 29 cm`** | `< 5 cm` | **`12s`** | **`12s`** | Chống bỏ đói + `CONGESTION_BOTH` |
+| Làn A **nằm giữa 2 IR**, B trống | **`19 cm`** | `0 cm` | `+19 cm` | **`15s` (+3s)** | `12s` | Ước lượng trung điểm |
+| Làn A **tắc dài (`IR1+IR2`)**, B trống | **`26.5 cm`** | `0 cm` | `+26.5 cm` | **`17s` (+5s)** | `12s` | Ước lượng trung điểm |
+| Làn A trống, B xếp hàng `20 cm` (`d = 10 cm`) | `0 cm` | **`20 cm`** | `-20 cm` | `12s` | **`16s` (+4s)** | Đo `cm` liên tục |
+| Hai làn đông ngang nhau (`19 cm` vs `15 cm`) | `19 cm` | `15 cm` | `+4 cm` | **`12s`** | **`12s`** | Vùng chết `< 5 cm` |
+| Làn A tắc dài (`26.5 cm`) vs B đông vừa (`20 cm`) | `26.5 cm` | `20 cm` | `+6.5 cm` | **`13s` (+1s)** | `12s` | Ưu tiên làn dài hơn |
+| **Cả 2 làn cùng ùn tắc nặng (`≥ 23 cm`)** | **`26.5 cm`** | **`23..30 cm`** | `< 5 cm` | **`12s`** | **`12s`** | Chống bỏ đói + `CONGESTION_BOTH` |
 
 ### 6.3. Thuật toán Xe ưu tiên `115` (`RFID #1 → #2`) & Phạt nguội (`RFID #2`)
 * **Phạt nguội vượt đèn đỏ (`RFID #2`, KHÔNG bật còi):**
@@ -251,9 +251,9 @@ flowchart TD
   "emergencyActive": false,
   "emergencyHold": false,
   "irA1": true, "irA2": false, "irB": true,
-  "queueACm": 22.0,
+  "queueACm": 19.0,
   "queueBCm": 15.4,
-  "usDistBCm": 19.6,
+  "usDistBCm": 14.6,
   "levelA": 1, "levelB": 1,
   "congestionBoth": false,
   "densityBonusSec": 1,
@@ -308,7 +308,7 @@ digitalWrite(PIN_SR_LATCH, HIGH);
 SPI.endTransaction();
 ```
 
-* **`updateDensitySensors(now, remainingSec)` & `calcDensityBonusSec(qSelf, qOther)`** — Quét 3 IR có lọc debounce `300 ms`, bắn 1 xung `HC-SR04` non-blocking (`timeout 6 ms`) lọc trung vị `median3`, quy đổi `queueACm` (ước lượng trung điểm `0 / 22 / 32 cm`) và `queueBCm` (`Sensor Fusion`), tính giờ cộng và phát hiện ùn tắc kép `CONGESTION_BOTH`:
+* **`updateDensitySensors(now, remainingSec)` & `calcDensityBonusSec(qSelf, qOther)`** — Quét 3 IR có lọc debounce `300 ms`, bắn 1 xung `HC-SR04` non-blocking (`timeout 6 ms`) lọc trung vị `median3`, quy đổi `queueACm` (ước lượng trung điểm `0 / 19 / 26.5 cm`) và `queueBCm` (`Sensor Fusion`), tính giờ cộng và phát hiện ùn tắc kép `CONGESTION_BOTH`:
 ```cpp
 int calcDensityBonusSec(float qSelf, float qOther) {
   float deltaQ = qSelf - qOther;
@@ -332,26 +332,23 @@ int calcDensityBonusSec(float qSelf, float qOther) {
 ```text
 smart_traffic/
 ├── BAN_GIAO.md            # Đọc đầu tiên: tình trạng, sửa gì ở đâu, việc nên làm tiếp
-├── scripts/               # Bấm đúp để chạy: 1 nạp firmware, 2 mở web mạch thật, 3 mở web giả lập
-├── platformio.ini         # Cấu hình biên dịch firmware
-├── include/               # config.example.h (mẫu), config.wokwi.h, config.h (tự tạo, không đưa lên Git)
+├── scripts/               # Bấm đúp để chạy: 1 nạp firmware, 2 mở web mạch thật
+├── platformio.ini         # Cấu hình biên dịch firmware (env:full)
+├── include/               # config.example.h (mẫu), config.h (tự tạo, không đưa lên Git)
 ├── firmware/
-│   ├── smart_traffic_esp32c3/   # Firmware chính
-│   └── test_pc/                 # Kiểm thử firmware trên máy tính, không cần mạch
-├── webapp/                # Server và web giám sát đang dùng
-├── dashboard/             # simulator.js (webapp đang dùng) và web cũ index.html
-├── wokwi/                 # Mạch mô phỏng; wokwi/web/ là bản sinh tự động
+│   └── smart_traffic_esp32c3/   # Firmware chính
+├── webapp/                # Server Node.js/SQLite và web giám sát 3D mạch thật
 └── docs/                  # Tài liệu, mục lục ở docs/README.md
 ```
 
 ### Các bước cài đặt & chạy thử
 1. **Nạp firmware:** cắm cáp vào **cổng chữ `COM`**, bấm đúp `scripts/1_nap_firmware.bat`. Lần đầu, điền WiFi **2.4 GHz** và mã thẻ vào `include/config.h` khi được hỏi. Có thể dùng nút Upload của PlatformIO trong VS Code thay thế.
-2. **Mở web:** bấm đúp `scripts/2_mo_web_mach_that.bat` (mạch thật) hoặc `scripts/3_mo_web_gia_lap.bat` (không cần mạch), rồi mở địa chỉ hiện trên cửa sổ.
+2. **Mở web:** bấm đúp `scripts/2_mo_web_mach_that.bat` rồi mở http://127.0.0.1:3002/#demo.
 
 ### Kịch bản Self-Test nhanh (30 giây)
 1. **Power-on Self-Test:** Vừa bật nguồn, cả **2 LED 7 thanh sáng số `8`** và **6 bóng đèn sáng đồng loạt `0,8s`**; Serial in `Version: 0x92 (OK)` cho cả 2 `RFID` và khoảng cách khởi động của `HC-SR04`.
 2. **Kiểm tra chu kỳ & đếm ngược:** Đèn chạy `12s Xanh + 3s Vàng = 15s Đỏ`; LED 7 thanh mỗi trụ chỉ bật sáng khi còn `≤ 8s`.
-3. **Kiểm tra 3 tính năng thông minh:** Che `IR #1` lúc Làn A Đỏ → sang Xanh A tự chốt `16s (+4s)`; quẹt thẻ xe dân thường qua `RFID #2` lúc Làn A Đỏ (`≥ 0.5s`) → Dashboard lưu biên bản biển số; quẹt thẻ `115` qua `RFID #1` → còi bíp-bíp & rút Đỏ về `8s`, quẹt qua `RFID #2` → tắt còi!
+3. **Kiểm tra 3 tính năng thông minh:** Che `IR #1` lúc Làn A Đỏ → sang Xanh A tự chốt `15s (+3s)`; quẹt thẻ xe dân thường qua `RFID #2` lúc Làn A Đỏ (`≥ 0.5s`) → Dashboard lưu biên bản biển số; quẹt thẻ `115` qua `RFID #1` → còi bíp-bíp & rút Đỏ về `8s`, quẹt qua `RFID #2` → tắt còi!
 
 > 📋 Xem đầy đủ **9 kịch bản test mật độ (`T1–T9`)** và checklist nghiệm thu tại **[docs/phan-cung/TESTING_ROADMAP.md](docs/phan-cung/TESTING_ROADMAP.md)**.
 

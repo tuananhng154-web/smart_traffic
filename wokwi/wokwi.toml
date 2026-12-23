@@ -1,5 +1,0 @@
-# Dùng với extension "Wokwi for VS Code": build trước bằng  pio run -e wokwi
-[wokwi]
-version = 1
-firmware = "../.pio/build/wokwi/firmware.bin"
-elf = "../.pio/build/wokwi/firmware.elf"

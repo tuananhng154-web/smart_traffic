@@ -3,7 +3,7 @@
  * SMART TRAFFIC LIGHT SYSTEM — HỆ THỐNG GIAO THÔNG THÔNG MINH IoT
  * Cấu hình: 2x RFID RC522 + 3x IR + 1x HC-SR04 + 3x IC 74HC595N nối tầng
  * Board:    ESP32-C3-DevKitM-1 Dual USB (cắm cáp vào cổng chữ COM!)
- * Sa bàn:   50x50cm (ngã tư 15x15cm, chiều dài làn đo L = 35cm)
+ * Sa bàn:   50x50cm (ngã tư 15x15cm, chiều dài làn đo L = 30cm)
  * =========================================================================
  * Quy tắc nghiệp vụ chuẩn thực tế:
  *  1. Chu kỳ chuẩn 15s/trục: Xanh 12s + Vàng 3s = Đỏ 15s (đối xứng 2 làn).
@@ -23,16 +23,16 @@
  *       giây (tắt đếm ngược cả 2 làn), giữ Xanh cho xe 115 đi qua; ngay khi
  *       qua RFID #2 thì tắt còi và quay lại đếm ngược từ 3s (đối xứng 2 làn).
  *  4. Mật độ giao thông (2x IR Làn A + IR #3 & HC-SR04 Làn B — quy đổi cm):
- *     - Làn A (IR1 @ 15cm, IR2 @ 29cm, L = 35cm):
+ *     - Làn A (IR1 @ 15cm, IR2 @ 23cm, L = 30cm):
  *         IR1=0         -> 0cm (kể cả IR1=0, IR2=1: bỏ qua 1 xe lẻ vừa qua IR2)
- *         IR1=1, IR2=0  -> trung điểm (15+29)/2 = 22cm (Đông vừa)
- *         IR1=1, IR2=1  -> trung điểm (29+35)/2 = 32cm (Tắc dài)
- *     - Làn B (IR3 tại vạch dừng + HC-SR04 cuối đường 35cm, lọc Median-3):
- *         IR3=0 -> 0cm | IR3=1 -> Q_B = clamp(35 - d_med, 6, 35) cm
+ *         IR1=1, IR2=0  -> trung điểm (15+23)/2 = 19cm (Đông vừa)
+ *         IR1=1, IR2=1  -> trung điểm (23+30)/2 = 26.5cm (Tắc dài)
+ *     - Làn B (IR3 tại vạch dừng + HC-SR04 cuối đường 30cm, lọc Median-3):
+ *         IR3=0 -> 0cm | IR3=1 -> Q_B = clamp(30 - d_med, 6, 30) cm
  *     - So sánh chênh lệch dQ = Q_mình - Q_đối_diện:
  *         dQ < 5cm -> +0s | dQ >= 5cm -> +floor(dQ/5) giây (tối đa +6s).
  *     - Cơ chế Lai: chốt đầu pha Xanh + cộng bù Top-up khi > 8s; khóa khi <= 8s.
- *     - Cả 2 làn >= 29cm: chạy cân bằng 12s/12s + cảnh báo CONGESTION_BOTH!
+ *     - Cả 2 làn >= 23cm: chạy cân bằng 12s/12s + cảnh báo CONGESTION_BOTH!
  * =========================================================================
  */
 
@@ -66,8 +66,8 @@ const char* MQTT_BASE_TOPIC = CFG_MQTT_BASE_TOPIC;
 // 2. SƠ ĐỒ 11 CHÂN SẠCH TRÊN ESP32-C3-DEVKITM-1 DUAL USB
 // =========================================================================
 #define PIN_IR_A_MED        0   // IR #1: Làn A cách vạch dừng 15 cm
-#define PIN_IR_A_HIGH       1   // IR #2: Làn A cách vạch dừng 29 cm
-#define PIN_US_B_TRIG       2   // HC-SR04 TRIG: cuối đường Làn B (35 cm)
+#define PIN_IR_A_HIGH       1   // IR #2: Làn A cách vạch dừng 23 cm
+#define PIN_US_B_TRIG       2   // HC-SR04 TRIG: cuối đường Làn B (30 cm)
 #define PIN_IR_B_DENSITY    3   // IR #3: Làn B tại vạch dừng đèn đỏ
 
 #define PIN_SPI_SCK         4   // Chung: RC522 #1/#2 SCK + cả 3 IC 74HC595 chân 11 (SH_CP)
@@ -123,12 +123,12 @@ const unsigned long VIOLATION_COOLDOWN_MS     = 1000;  // Cùng 1 UID chờ 1s; 
 const unsigned long EMERGENCY_MAX_TIMEOUT_MS  = 25000; // Chốt an toàn tự tắt còi sau 25s nếu xe 115 không qua RFID #2
 const unsigned long BUZZER_BEEP_INTERVAL_MS   = 250;   // Nhịp còi ưu tiên: 250ms kêu / 250ms nghỉ
 
-// Tham số hình học sa bàn thực tế (50x50cm, ngã tư 15x15cm -> đường dẫn 35cm)
-const float         LANE_LENGTH_CM              = 35.0f; // Khoảng cách HC-SR04 cuối Làn B -> vạch dừng
-const float         LANE_A_IR1_CM               = 15.0f; // Vị trí IR #1 Làn A tính từ vạch dừng
-const float         LANE_A_IR2_CM               = 29.0f; // Vị trí IR #2 Làn A (đồng thời là ngưỡng Mức 2)
-const float         LANE_A_MID1_CM              = (LANE_A_IR1_CM + LANE_A_IR2_CM) / 2.0f; // 22.0 cm
-const float         LANE_A_MID2_CM              = (LANE_A_IR2_CM + LANE_LENGTH_CM) / 2.0f; // 32.0 cm
+// Tham số hình học sa bàn thực tế (IR Làn A @ 15cm & 23cm, HC-SR04 Làn B @ 30cm)
+const float         LANE_LENGTH_CM              = 30.0f; // Khoảng cách HC-SR04 cuối Làn B -> đèn (giả định Làn A cùng 30cm)
+const float         LANE_A_IR1_CM               = 15.0f; // Vị trí IR #1 Làn A tính từ đèn
+const float         LANE_A_IR2_CM               = 23.0f; // Vị trí IR #2 Làn A (đồng thời là ngưỡng Mức 2)
+const float         LANE_A_MID1_CM              = (LANE_A_IR1_CM + LANE_A_IR2_CM) / 2.0f; // 19.0 cm
+const float         LANE_A_MID2_CM              = (LANE_A_IR2_CM + LANE_LENGTH_CM) / 2.0f; // 26.5 cm
 const float         MIN_QUEUE_WHEN_IR3_CM       = 6.0f;  // Tối thiểu ~1 xe khi IR #3 = 1 dù siêu âm lệch tia
 const unsigned long US_TIMEOUT_US               = 6000;  // Timeout 6ms (~100cm), không làm khựng Buzzer/RFID
 const float         DENSITY_CM_PER_SEC          = 5.0f;  // Dài hơn đối diện mỗi 5cm -> +1s (vùng chết < 5cm = 0s)
@@ -216,11 +216,11 @@ int           usSampleIdx          = 0;
 int           usSampleCount        = 0;
 float         usDistBCm            = 99.9f; // Khoảng cách thô HC-SR04 sau lọc Median-3
 float         lastPubUsDistCm      = 99.9f;
-float         queueACm             = 0.0f;  // Độ dài hàng xe ước lượng Làn A (0 / 22 / 32 cm)
-float         queueBCm             = 0.0f;  // Độ dài hàng xe thực đo Làn B (0..35 cm)
+float         queueACm             = 0.0f;  // Độ dài hàng xe ước lượng Làn A (0 / 19 / 26.5 cm)
+float         queueBCm             = 0.0f;  // Độ dài hàng xe thực đo Làn B (0..30 cm)
 float         lastPubQueueBCm      = -10.0f;
 int           levelA               = 0;     // 0=Thoáng, 1=Đông vừa, 2=Tắc dài
-int           levelB               = 0;     // 0=Thoáng, 1=Đông vừa (<29cm), 2=Tắc dài (>=29cm)
+int           levelB               = 0;     // 0=Thoáng, 1=Đông vừa (<23cm), 2=Tắc dài (>=23cm)
 bool          congestionBothActive = false;
 unsigned long lastCongestionBothMs = 0;
 int           bonusGrantedSec      = 0;
@@ -922,33 +922,33 @@ void updateDensitySensors(unsigned long now, int remainingSec) {
   // --- A. Làn A: Ước lượng Trung điểm (Midpoint Quantization) ---
   // Lưu ý: IR1 = 0 && IR2 = 1 -> bỏ qua mặc định là 1 xe lẻ vừa chạy qua IR #2!
   if (irA1 && irA2) {
-    queueACm = LANE_A_MID2_CM; // (29 + 35) / 2 = 32.0 cm (Tắc dài)
+    queueACm = LANE_A_MID2_CM; // (23 + 30) / 2 = 26.5 cm (Tắc dài)
     levelA   = 2;
   } else if (irA1) {
-    queueACm = LANE_A_MID1_CM; // (15 + 29) / 2 = 22.0 cm (Nằm giữa 2 IR - Đông vừa)
+    queueACm = LANE_A_MID1_CM; // (15 + 23) / 2 = 19.0 cm (Nằm giữa 2 IR - Đông vừa)
     levelA   = 1;
   } else {
     queueACm = 0.0f;           // Thông thoáng (hoặc 1 xe lẻ chạy ngang IR #2)
     levelA   = 0;
   }
 
-  // --- B. Làn B: Sensor Fusion (IR #3 tại vạch dừng + HC-SR04 cuối đường 35cm) ---
+  // --- B. Làn B: Sensor Fusion (IR #3 tại vạch dừng + HC-SR04 cuối đường 30cm) ---
   if (!irB) {
     queueBCm = 0.0f;
     levelB   = 0;
   } else {
     if (usDistBCm < 2.0f) {
-      queueBCm = LANE_LENGTH_CM; // Xe đứng sát mắt siêu âm -> đầy 35cm
+      queueBCm = LANE_LENGTH_CM; // Xe đứng sát mắt siêu âm -> đầy 30cm
     } else if (usDistBCm <= LANE_LENGTH_CM) {
       queueBCm = LANE_LENGTH_CM - usDistBCm;
       if (queueBCm < MIN_QUEUE_WHEN_IR3_CM) queueBCm = MIN_QUEUE_WHEN_IR3_CM;
     } else {
       queueBCm = MIN_QUEUE_WHEN_IR3_CM; // IR #3 thấy xe đầu hàng nhưng siêu âm lệch tia
     }
-    levelB = (queueBCm >= LANE_A_IR2_CM) ? 2 : 1; // >= 29cm là Tắc dài (đồng bộ Làn A)
+    levelB = (queueBCm >= LANE_A_IR2_CM) ? 2 : 1; // >= 23cm là Tắc dài (đồng bộ Làn A)
   }
 
-  // --- C. Kiểm tra Ùn tắc Kép (Cả 2 làn đều tắc nặng >= 29cm -> Chống bỏ đói) ---
+  // --- C. Kiểm tra Ùn tắc Kép (Cả 2 làn đều tắc nặng >= 23cm -> Chống bỏ đói) ---
   bool bothNow = (levelA == 2 && levelB == 2);
   if (bothNow && (!congestionBothActive || (now - lastCongestionBothMs >= CONGESTION_BOTH_COOLDOWN_MS))) {
     lastCongestionBothMs = now;
