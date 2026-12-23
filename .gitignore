@@ -11,3 +11,10 @@ include/config.h
 # OS junk files
 .DS_Store
 Thumbs.db
+
+# Web server
+webapp/node_modules/
+webapp/data/
+
+# File tạm của Word
+~$*

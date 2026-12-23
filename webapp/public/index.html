@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Smart Traffic Dashboard</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="importmap">{ "imports": { "three": "/vendor/three.module.js" } }</script>
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="i-road" viewBox="0 0 24 24"><path d="M8 3 4 21M16 3l4 18M12 4v3M12 11v3M12 18v3"/></symbol>
+      <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+      <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M5 3v8M5 15v6M12 3v4M12 11v10M19 3v10M19 17v4M2.5 13h5M9.5 9h5M16.5 15h5"/></symbol>
+      <symbol id="i-car" viewBox="0 0 24 24"><path d="M3 16v-4l3-6h12l3 6v4zM3 12h18"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></symbol>
+      <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3 2 20h20zM12 10v4M12 17v.5"/></symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></symbol>
+      <symbol id="i-pulse" viewBox="0 0 24 24"><path d="M2 12h5l3-8 4 16 3-8h5"/></symbol>
+      <symbol id="i-gauge" viewBox="0 0 24 24"><path d="M4 18a9 9 0 1 1 16 0M12 14l4-5"/></symbol>
+      <symbol id="i-play" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l5.5-3.5z"/></symbol>
+      <symbol id="i-chip" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></symbol>
+    </defs>
+  </svg>
+
+  <header>
+    <div class="brand"><svg class="ico"><use href="#i-road"/></svg><b>Smart Traffic</b></div>
+    <nav><a href="#live" data-view="live">Giám sát</a><a href="#demo" data-view="demo">Demo</a><a href="#history" data-view="history">Lịch sử</a></nav>
+    <div class="status"><span id="connServer" class="dot off">Server</span><span id="connDevice" class="dot off">Thiết bị</span></div>
+  </header>
+
+  <!-- ================= GIÁM SÁT · DEMO (cùng khung, tab Demo thay hai thẻ điều khiển bằng danh sách kịch bản) ================= -->
+  <main id="view-live" class="grid">
+    <section class="card dark scene" id="sceneCard">
+      <h2><svg class="ico"><use href="#i-road"/></svg>Ngã tư 3D</h2>
+      <div id="scene"></div>
+      <div id="alert" role="status"></div>
+      <small class="hint">Kéo để xoay góc nhìn</small>
+      <div id="demoBar" hidden>
+        <p id="demoName"></p>
+        <div class="ctl" id="demoCtl" hidden><button id="demoPause">Tạm dừng</button><button id="demoNext">Bước tiếp</button><button id="demoStop">Dừng</button></div>
+        <p id="demoText" aria-live="polite"></p>
+        <p id="demoHint"></p>
+      </div>
+    </section>
+
+    <section class="card phase">
+      <h2><svg class="ico"><use href="#i-clock"/></svg>Pha đèn hiện tại</h2>
+      <svg id="gPhase" class="gauge" viewBox="0 0 220 130" role="img" aria-label="Thời gian còn lại của pha đèn"></svg>
+      <p class="gauge-value"><b id="phaseSec">–</b><span id="phaseUnit">giây</span></p>
+      <p id="phaseName" class="caption">Đang chờ dữ liệu</p>
+    </section>
+
+    <section class="card dark plan">
+      <h2><svg class="ico"><use href="#i-play"/></svg>Kịch bản demo<button id="demoAll" class="main" disabled>Chạy tất cả</button></h2>
+      <p class="caption" id="demoSource">Đang kết nối thiết bị</p>
+      <ol id="scenarios"></ol>
+    </section>
+
+    <section class="card dark mode">
+      <h2><svg class="ico"><use href="#i-sliders"/></svg>Chế độ điều khiển</h2>
+      <div class="modes" id="modes">
+        <button data-cmd="AUTO">Tự động</button><button data-cmd="NIGHT">Ban đêm</button>
+        <button data-cmd="FORCE_A">Xanh làn A</button><button data-cmd="FORCE_B">Xanh làn B</button>
+      </div>
+    </section>
+
+    <section class="card sim" id="simCard">
+      <h2><svg class="ico"><use href="#i-chip"/></svg>Giả lập giao thông
+        <label class="toggle"><input type="checkbox" id="simAuto" role="switch" checked><i></i><span>Tự động</span></label></h2>
+      <div class="lane-set"><span>Làn A</span><div class="seg" data-lane="A"><button data-n="0">Trống</button><button data-n="1">Vừa</button><button data-n="2">Tắc</button></div></div>
+      <div class="lane-set"><span>Làn B</span><div class="seg" data-lane="B"><button data-n="0">Trống</button><button data-n="1">Vừa</button><button data-n="2">Tắc</button></div></div>
+      <div class="pair">
+        <button id="btnCar">Xe vượt đèn đỏ</button>
+        <button id="btnEmg" data-cmd="EMERGENCY">Gọi xe 115</button>
+      </div>
+    </section>
+
+    <section class="card queue">
+      <h2><svg class="ico a"><use href="#i-car"/></svg>Hàng xe làn A</h2>
+      <p class="big"><b id="qA">0</b> cm <span id="lvA" class="level"></span></p>
+      <div class="bar"><i id="mA"></i></div><div class="ticks"></div>
+    </section>
+    <section class="card dark queue">
+      <h2><svg class="ico b"><use href="#i-car"/></svg>Hàng xe làn B</h2>
+      <p class="big"><b id="qB">0</b> cm <span id="lvB" class="level"></span></p>
+      <div class="bar"><i id="mB"></i></div><div class="ticks"></div>
+    </section>
+
+    <section class="card dark quarter">
+      <h2><svg class="ico"><use href="#i-gauge"/></svg>Mật độ chung</h2>
+      <svg id="gLoad" class="gauge" viewBox="0 0 220 130" role="img" aria-label="Mật độ chung hai làn"></svg>
+      <p class="gauge-value"><b id="load">0</b><span>%</span></p>
+    </section>
+    <section class="card quarter">
+      <h2><svg class="ico"><use href="#i-alert"/></svg>Vi phạm hôm nay</h2>
+      <p class="huge" id="viol">0</p><p class="caption" id="lastPlate">Chưa có vi phạm</p>
+    </section>
+    <section class="card dark quarter">
+      <h2><svg class="ico"><use href="#i-plus"/></svg>Xe ưu tiên hôm nay</h2>
+      <p class="huge" id="emg">0</p><p class="caption" id="emgState">Không có xe đang đến</p>
+    </section>
+    <section class="card quarter">
+      <h2><svg class="ico"><use href="#i-pulse"/></svg>Hoạt động gần đây</h2>
+      <ul id="feed"></ul>
+    </section>
+  </main>
+
+  <!-- ================= LỊCH SỬ ================= -->
+  <main id="view-history" class="grid" hidden>
+    <section class="card dark full">
+      <h2><svg class="ico"><use href="#i-pulse"/></svg>Độ dài hàng xe (cm)
+        <span class="legend"><i class="a"></i>Làn A<i class="b"></i>Làn B</span>
+        <span class="seg" id="range"><button data-min="5">5 phút</button><button data-min="15" class="on">15 phút</button><button data-min="60">1 giờ</button><button data-min="1440">24 giờ</button></span></h2>
+      <div id="chart"></div>
+      <a class="link" href="/api/export/telemetry.csv">Tải dữ liệu cảm biến (CSV)</a>
+    </section>
+    <section class="card full" id="evCard">
+      <h2><svg class="ico"><use href="#i-alert"/></svg>Nhật ký sự kiện
+        <span class="tools">
+          <select id="evType" aria-label="Loại sự kiện"><option value="">Tất cả</option><option value="VIOLATION">Vi phạm</option><option value="EMERGENCY">Xe ưu tiên</option><option value="DENSITY">Cộng giờ xanh</option><option value="OVERRIDE">Điều khiển</option></select>
+          <input id="evSearch" type="search" placeholder="Tìm biển số, nội dung…" aria-label="Tìm sự kiện">
+        </span></h2>
+      <div class="scroll"><table><thead><tr><th>Thời gian</th><th>Loại</th><th>Biển số</th><th>Nội dung</th></tr></thead><tbody id="evTable"></tbody></table></div>
+      <a class="link" href="/api/export/events.csv">Tải nhật ký (CSV)</a>
+    </section>
+  </main>
+  <div id="tooltip" hidden></div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

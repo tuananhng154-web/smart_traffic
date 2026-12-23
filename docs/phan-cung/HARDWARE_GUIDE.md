@@ -67,7 +67,7 @@ Nhìn mặt trước, dấu chấm (`DP`) ở góc dưới phải:
 Cắm cả 3 IC vượt rãnh giữa board trắng, **khuyết chữ U hướng lên trên**:
 
 ### 3.1. Các dây nối chung cho CẢ 3 IC
-* **Chân 16 (`VCC`)** & **Chân 10 (`MR`)** → **`5V`** *(nếu dùng trở `220Ω` cho 2 LED 7 thanh thì cấp `3V3` cho IC2 & IC3)*
+* **Chân 16 (`VCC`)** & **Chân 10 (`MR`)** → **`3V3`** *(đồng bộ toàn mạch, không dùng chân `5V`)*
 * **Chân 8 (`GND`)** & **Chân 13 (`OE`)** → **`GND`**
 * **Chân 11 (`SH_CP / CLK`)** → nối chung cả 3 IC về **`IO4`**
 * **Chân 12 (`ST_CP / LATCH`)** → nối chung cả 3 IC về **`IO10`**

@@ -1,0 +1,11 @@
+# Chạy:  docker compose up --build   ->  http://localhost:3000
+services:
+  web:
+    build: .
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - traffic-data:/app/webapp/data
+    restart: unless-stopped
+volumes:
+  traffic-data:

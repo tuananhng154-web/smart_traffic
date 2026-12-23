@@ -43,7 +43,13 @@
 #include <SPI.h>
 #include <MFRC522.h>
 #include "soc/usb_serial_jtag_reg.h"
+#ifdef WOKWI_SIM
+#include "config.wokwi.h"
+#elif __has_include("config.h")
 #include "config.h"
+#else
+#error "Chua co include/config.h: chay scripts/1_nap_firmware.bat, hoac chep config.example.h thanh config.h"
+#endif
 
 // =========================================================================
 // 1. CẤU HÌNH NHANH (WIFI & UID 4 THẺ CHỈNH TRONG include/config.h)
@@ -137,6 +143,7 @@ PubSubClient mqtt(espClient);
 MFRC522      rfidEmerg(PIN_RFID_EMERG_SS, PIN_RFID_RST);
 MFRC522      rfidViol(PIN_RFID_VIOL_SS,   PIN_RFID_RST);
 
+// Phải đứng trước mọi hàm: Arduino/Wokwi tự chèn khai báo hàm ngay trước hàm đầu tiên
 enum TrafficState {
   STATE_A_GREEN,
   STATE_A_YELLOW,
@@ -148,6 +155,34 @@ enum TrafficState {
   STATE_FORCE_A_WAIT, // Đệm Vàng B (2s) trước khi cưỡng chế Xanh A
   STATE_FORCE_B_WAIT  // Đệm Vàng A (2s) trước khi cưỡng chế Xanh B
 };
+
+#ifdef WOKWI_SIM
+// Wokwi không có RC522: 3 nút bấm (nhấn = quẹt thẻ, nối GND)
+#define PIN_SIM_EMERG_IN   PIN_RFID_EMERG_SS  // IO7 : xe 115 quẹt RFID #1
+#define PIN_SIM_EMERG_OUT  PIN_RFID_VIOL_SS   // IO18: xe 115 quẹt RFID #2
+#define PIN_SIM_CAR        8                  // IO8 : xe thường quẹt RFID #2
+
+volatile bool simEmergIn = false, simEmergOut = false, simCar = false;
+void IRAM_ATTR onSimEmergIn()  { simEmergIn  = true; }
+void IRAM_ATTR onSimEmergOut() { simEmergOut = true; }
+void IRAM_ATTR onSimCar()      { simCar      = true; }
+
+String simReadEmergRfid() {
+  if (!simEmergIn) return "";
+  simEmergIn = false;
+  return CFG_EMERGENCY_UID;
+}
+
+// Nút xe thường lần lượt đổi qua 3 thẻ
+String simReadViolRfid() {
+  static uint8_t next = 0;
+  if (simEmergOut) { simEmergOut = false; return CFG_EMERGENCY_UID; }
+  if (!simCar) return "";
+  simCar = false;
+  const char* cars[3] = { CFG_CAR1_UID, CFG_CAR2_UID, CFG_CAR3_UID };
+  return cars[next++ % 3];
+}
+#endif
 
 TrafficState currentState = STATE_A_GREEN;
 
@@ -240,9 +275,11 @@ void flushShiftRegisters() {
     byteIC1 |= (1 << BIT_BUZZER);
   }
 
+#ifndef WOKWI_SIM
   // Kéo HIGH cả 2 chân SS của RC522 để 2 mạch RFID không nghe nhầm xung SPI
   digitalWrite(PIN_RFID_EMERG_SS, HIGH);
   digitalWrite(PIN_RFID_VIOL_SS,  HIGH);
+#endif
 
   SPI.beginTransaction(SPISettings(1000000, MSBFIRST, SPI_MODE0));
   digitalWrite(PIN_SR_LATCH, LOW);
@@ -616,7 +653,23 @@ void onMqttMessage(char* topic, byte* payload, unsigned int length) {
     emergencyHoldGreen = false;
     buzzerActive = false;
     publishEvent("OVERRIDE", "Chuyen ve che do TU DONG");
-    enterState(STATE_A_GREEN, TIME_A_GREEN_DEFAULT);
+    // Không cắt ngang đèn Xanh/Vàng: làn đang chạy phải qua đủ pha Vàng rồi mới đổi làn
+    switch (currentState) {
+      case STATE_B_GREEN:
+      case STATE_MANUAL_B_GREEN:
+      case STATE_FORCE_A_WAIT:
+        enterState(STATE_B_YELLOW, TIME_YELLOW); // hết Vàng B, FSM tự sang Xanh A
+        break;
+      case STATE_FORCE_B_WAIT:
+        enterState(STATE_A_YELLOW, TIME_YELLOW); // hết Vàng A, FSM tự sang Xanh B
+        break;
+      case STATE_A_YELLOW:
+      case STATE_B_YELLOW:
+        break; // đã ở chu kỳ tự động, để pha Vàng chạy hết
+      default:
+        enterState(STATE_A_GREEN, TIME_A_GREEN_DEFAULT);
+        break;
+    }
   } else if (cmd == "FORCE_A") {
     emergencyActive = false;
     emergencyHoldGreen = false;
@@ -674,6 +727,9 @@ void maintainConnectivity(unsigned long now) {
     if (now - lastMqttAttempt >= 5000) {
       lastMqttAttempt = now;
       String clientId = "ESP32C3_Traffic_" + String((uint32_t)ESP.getEfuseMac(), HEX);
+#ifdef WOKWI_SIM
+      clientId += "_" + String(esp_random(), HEX); // mọi máy ảo Wokwi có cùng MAC
+#endif
       Serial.printf("[MQTT] Dang ket noi toi %s...\n", MQTT_BROKER);
       if (mqtt.connect(clientId.c_str())) {
         Serial.println("[MQTT] Ket noi thanh cong!");
@@ -711,7 +767,11 @@ void checkBothRfid(unsigned long now, int remainingSec) {
   lastRfidCheckTime = now;
 
   // --- A. Quét RFID #1 (IO7): Phát hiện xe ưu tiên ĐANG ĐẾN đầu Làn A ---
+#ifdef WOKWI_SIM
+  String uidEmerg = simReadEmergRfid();
+#else
   String uidEmerg = readRfidUid(rfidEmerg);
+#endif
   if (uidEmerg.length() > 0) {
     lastRfidUid = uidEmerg;
     Serial.printf("[RFID #1 - DAU LAN A] Phat hien UID: %s\n", uidEmerg.c_str());
@@ -723,7 +783,11 @@ void checkBothRfid(unsigned long now, int remainingSec) {
   }
 
   // --- B. Quét RFID #2 (IO18): Tại vạch dừng ngã tư Làn A ---
+#ifdef WOKWI_SIM
+  String uidViol = simReadViolRfid();
+#else
   String uidViol = readRfidUid(rfidViol);
+#endif
   if (uidViol.length() > 0) {
     String plate = lookupLicensePlate(uidViol);
     bool isEmergCard = uidViol.equalsIgnoreCase(CFG_EMERGENCY_UID);
@@ -782,6 +846,21 @@ float median3(float a, float b, float c) {
   return b;
 }
 
+// Độ rộng xung ECHO (µs), 0 = không có sóng phản xạ
+unsigned long readEchoUs() {
+#ifdef WOKWI_SIM
+  // Wokwi hạ xung nhịp CPU mô phỏng, mà pulseIn() của ESP32 lại đếm theo chu kỳ CPU nên đo ra quá ngắn.
+  // micros() chạy theo bộ định thời riêng nên không bị ảnh hưởng.
+  unsigned long t0 = micros();
+  while (digitalRead(PIN_US_B_ECHO) == LOW)  { if (micros() - t0 > US_TIMEOUT_US) return 0; }
+  t0 = micros();
+  while (digitalRead(PIN_US_B_ECHO) == HIGH) { if (micros() - t0 > US_TIMEOUT_US) return 0; }
+  return micros() - t0;
+#else
+  return pulseIn(PIN_US_B_ECHO, HIGH, US_TIMEOUT_US);
+#endif
+}
+
 float readUltrasonicBSingleCm() {
   digitalWrite(PIN_US_B_TRIG, LOW);
   delayMicroseconds(2);
@@ -789,7 +868,7 @@ float readUltrasonicBSingleCm() {
   delayMicroseconds(10);
   digitalWrite(PIN_US_B_TRIG, LOW);
 
-  unsigned long dur = pulseIn(PIN_US_B_ECHO, HIGH, US_TIMEOUT_US);
+  unsigned long dur = readEchoUs();
   if (dur == 0) return 99.9f; // Ngoài tầm đo / không có sóng phản xạ
   return (dur * 0.0343f) / 2.0f;
 }
@@ -958,6 +1037,17 @@ void setup() {
   float testUs = readUltrasonicBSingleCm();
   Serial.printf("[HC-SR04 - LAN B (IO2/IO19)] Khoang cach khoi dong: %.1f cm (L=%.0fcm)\n", testUs, LANE_LENGTH_CM);
 
+#ifdef WOKWI_SIM
+  pinMode(PIN_SIM_EMERG_IN,  INPUT_PULLUP);
+  pinMode(PIN_SIM_EMERG_OUT, INPUT_PULLUP);
+  pinMode(PIN_SIM_CAR,       INPUT_PULLUP);
+  attachInterrupt(digitalPinToInterrupt(PIN_SIM_EMERG_IN),  onSimEmergIn,  FALLING);
+  attachInterrupt(digitalPinToInterrupt(PIN_SIM_EMERG_OUT), onSimEmergOut, FALLING);
+  attachInterrupt(digitalPinToInterrupt(PIN_SIM_CAR),       onSimCar,      FALLING);
+  pinMode(PIN_SR_LATCH, OUTPUT); digitalWrite(PIN_SR_LATCH, HIGH);
+  SPI.begin(PIN_SPI_SCK, PIN_SPI_MISO, PIN_SPI_MOSI);
+  Serial.println("[WOKWI] RFID duoc thay bang 3 nut bam");
+#else
   // Kéo HIGH tất cả các chân CS/Latch SPI TRƯỚC KHI bật bus SPI
   pinMode(PIN_RFID_EMERG_SS, OUTPUT); digitalWrite(PIN_RFID_EMERG_SS, HIGH);
   pinMode(PIN_RFID_VIOL_SS,  OUTPUT); digitalWrite(PIN_RFID_VIOL_SS,  HIGH);
@@ -974,6 +1064,7 @@ void setup() {
   delay(50);
   byte v2 = rfidViol.PCD_ReadRegister(rfidViol.VersionReg);
   Serial.printf("[RFID #2 - NGA TU  (IO18)] Version: 0x%02X (%s)\n", v2, (v2 == 0x00 || v2 == 0xFF) ? "CHUA KET NOI" : "OK");
+#endif
 
   // Tự test sáng số 8 trên CẢ 2 LED + 6 đèn trong 0.8s khi khởi động
   updateLaneDisplays(8, 8);
@@ -992,26 +1083,28 @@ void setup() {
 // =========================================================================
 // 12. LOOP CHÍNH (100% NON-BLOCKING)
 // =========================================================================
-void loop() {
-  unsigned long now = millis();
-
-  updateBuzzer(now);
-  maintainConnectivity(now);
-
-  // Tính giây còn lại trước
-  int remainingSec = 0;
-  bool isStaticMode = (currentState == STATE_NIGHT_BLINK ||
-                       currentState == STATE_MANUAL_A_GREEN ||
-                       currentState == STATE_MANUAL_B_GREEN ||
-                       emergencyHoldGreen);
-  if (!isStaticMode) {
-    remainingSec = currentDuration - (int)((now - stateStartTime) / 1000);
-    if (remainingSec < 0) remainingSec = 0;
+// Số giây còn lại của pha hiện tại (0 ở các chế độ không đếm giây)
+int calcRemainingSec() {
+  if (currentState == STATE_NIGHT_BLINK || currentState == STATE_MANUAL_A_GREEN ||
+      currentState == STATE_MANUAL_B_GREEN || emergencyHoldGreen) {
+    return 0;
   }
+  int rem = currentDuration - (int)((millis() - stateStartTime) / 1000);
+  return (rem < 0) ? 0 : rem;
+}
+
+void loop() {
+  // Lệnh MQTT, thẻ RFID và timeout xe 115 có thể đổi pha ngay trong các hàm này
+  updateBuzzer(millis());
+  maintainConnectivity(millis());
 
   // Luôn quét cả 2 đầu đọc RFID & cảm biến mật độ ở mọi chế độ!
-  checkBothRfid(now, remainingSec);
-  updateDensitySensors(now, remainingSec);
+  checkBothRfid(millis(), calcRemainingSec());
+  updateDensitySensors(millis(), calcRemainingSec());
+
+  // Phải lấy giờ SAU các bước trên: dùng giờ cũ sẽ tính pha vừa đổi còn 0s -> bỏ qua đèn Vàng!
+  unsigned long now = millis();
+  int remainingSec = calcRemainingSec();
 
   // Chế độ giữ Xanh chờ xe ưu tiên đi qua RFID #2 (dừng đếm giây cả 2 làn!)
   if (emergencyHoldGreen) {
